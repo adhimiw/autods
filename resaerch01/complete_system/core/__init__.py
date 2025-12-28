@@ -37,6 +37,21 @@ from .mcp_integration_autonomous import (
     autonomous_data_analysis
 )
 
+from .mistral_autonomous_executor import (
+    MistralAutonomousExecutor,
+    MistralAPIClient,
+    PlanningEngine,
+    CodeGenerationEngine,
+    ExecutionEngine,
+    IterationEngine,
+    ExecutionResult,
+    ExecutionPlan,
+    CodeArtifact,
+    ExecutionPhase,
+    TaskComplexity,
+    autonomous_execute
+)
+
 __all__ = [
     # Autonomous Agent
     'AutonomousMCPServer',
@@ -65,7 +80,21 @@ __all__ = [
     # Integration
     'MCPAutonomousIntegration',
     'get_autonomous_mcp',
-    'autonomous_data_analysis'
+    'autonomous_data_analysis',
+    
+    # Mistral Autonomous Executor
+    'MistralAutonomousExecutor',
+    'MistralAPIClient',
+    'PlanningEngine',
+    'CodeGenerationEngine',
+    'ExecutionEngine',
+    'IterationEngine',
+    'ExecutionResult',
+    'ExecutionPlan',
+    'CodeArtifact',
+    'ExecutionPhase',
+    'TaskComplexity',
+    'autonomous_execute'
 ]
 
 __version__ = "1.0.0"
