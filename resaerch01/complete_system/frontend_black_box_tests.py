@@ -322,10 +322,13 @@ class FrontendTestSuite:
             # Check for required state variables
             required_states = [
                 "activeTab",
-                "uploadedFile",
-                "analysisProgress",
+                "selectedFile",
+                "uploadProgress",
+                "viewMode",
+                "searchQuery",
+                "showSettings",
                 "results",
-                "isAnalyzing",
+                "isCreating",
                 "error"
             ]
             
