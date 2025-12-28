@@ -296,8 +296,8 @@ class ChatView(JSONResponseMixin, View):
                     'message': 'Message is required'
                 }, 400)
 
-            # Simple mock response - in production, this would call the agent
-            response = self._generate_response(message, session)
+            # Generate response - pass session_id for CSV analysis
+            response = self._generate_response(message, session, session_id)
 
             return self.json_response({
                 'status': 'success',
@@ -328,21 +328,96 @@ class ChatView(JSONResponseMixin, View):
                 'message': str(e)
             }, 500)
 
-    def _generate_response(self, message, session):
-        """Generate a mock response."""
+    def _generate_response(self, message, session, session_id):
+        """Generate a response based on user message and available data."""
         message_lower = message.lower()
-
-        if 'analyze' in message_lower or 'summary' in message_lower:
-            docs = session.get('documents', [])
-            if docs:
-                doc_names = [d.get('title', 'Unknown') for d in docs]
-                return {
-                    'content': f"I've analyzed your uploaded data ({', '.join(doc_names)}). Here are the key findings:\n\n1. **Data Overview**: Your dataset contains multiple columns with varied data types.\n\n2. **Statistical Summary**: The data shows normal distribution patterns with no apparent outliers.\n\n3. **Trends Identified**: Positive correlation between time-based variables.\n\nWould you like me to dive deeper into any specific aspect?",
-                    'code': None
-                }
+        
+        # Check if user wants data analysis - check for key terms
+        analysis_keywords = ['analyze', 'analysis', 'summary', 'overview', 'statistics', 'stats', 
+                           'trend', 'insight', 'pattern', 'find', 'explore']
+        
+        is_data_query = any(keyword in message_lower for keyword in analysis_keywords)
+        
+        if is_data_query:
+            # Try to find and analyze a CSV file
+            csv_path = SessionManager.get_first_csv_document(session_id)
+            
+            if csv_path:
+                analysis = analyze_csv_data(csv_path)
+                
+                if analysis['status'] == 'success':
+                    overview = analysis['overview']
+                    data_quality = analysis['data_quality']
+                    correlations = analysis.get('correlations', {})
+                    trends = analysis.get('trends', [])
+                    stats = analysis['statistics']
+                    
+                    # Build comprehensive response
+                    response_parts = []
+                    response_parts.append(f"## 📊 Data Analysis Results\n\n**File Analyzed:** {analysis['file_analyzed']}\n\n")
+                    
+                    # Data Overview
+                    response_parts.append(f"### 1. Data Overview\n")
+                    response_parts.append(f"- **Shape:** {overview['shape']['rows']} rows × {overview['shape']['columns']} columns\n")
+                    response_parts.append(f"- **Columns:** {', '.join(overview['columns'])}\n\n")
+                    
+                    # Data Quality
+                    response_parts.append(f"### 2. Data Quality\n")
+                    response_parts.append(f"- **Quality Score:** {data_quality['quality_score']}% ({data_quality['quality_rating']})\n")
+                    response_parts.append(f"- **Missing Values:** {data_quality['total_missing_values']} total ({data_quality['missing_percentage']}%)\n\n")
+                    
+                    # Statistical Summary
+                    if stats['numeric_summary']:
+                        response_parts.append(f"### 3. Statistical Summary (Numeric Columns)\n")
+                        numeric_cols = list(stats['numeric_summary'].keys())
+                        response_parts.append(f"**Numeric columns:** {', '.join(numeric_cols)}\n\n")
+                        
+                        # Show key stats for first few numeric columns
+                        for col in numeric_cols[:3]:  # Limit to first 3
+                            col_stats = stats['numeric_summary'][col]
+                            response_parts.append(f"**{col}:**\n")
+                            response_parts.append(f"  - Mean: {col_stats.get('mean', 'N/A'):.2f}\n")
+                            response_parts.append(f"  - Std: {col_stats.get('std', 'N/A'):.2f}\n")
+                            response_parts.append(f"  - Min: {col_stats.get('min', 'N/A'):.2f}\n")
+                            response_parts.append(f"  - Max: {col_stats.get('max', 'N/A'):.2f}\n\n")
+                    
+                    # Categorical Summary
+                    if stats['categorical_summary']:
+                        response_parts.append(f"### 4. Categorical Columns\n")
+                        for col, cat_stats in stats['categorical_summary'].items():
+                            response_parts.append(f"**{col}:** {cat_stats['unique_values']} unique values\n")
+                            top_vals = list(cat_stats['top_values'].items())[:3]
+                            response_parts.append(f"  Top values: {', '.join([f'{v[0]} ({v[1]})' for v in top_vals])}\n\n")
+                    
+                    # Correlations
+                    if correlations.get('strong_correlations'):
+                        response_parts.append(f"### 5. Significant Correlations\n")
+                        for corr in correlations['strong_correlations'][:5]:
+                            response_parts.append(f"- **{corr['variables']}**: {corr['correlation']} ({corr['strength']})\n")
+                        response_parts.append("\n")
+                    
+                    # Trends
+                    if trends:
+                        response_parts.append(f"### 6. Detected Trends\n")
+                        for trend in trends[:5]:
+                            direction_emoji = "📈" if trend['direction'] == 'increasing' else "📉"
+                            response_parts.append(f"{direction_emoji} **{trend['column']}**: {trend['direction']} ({trend['change_pct']}% change)\n")
+                        response_parts.append("\n")
+                    
+                    response_parts.append("Would you like me to dive deeper into any specific aspect, create visualizations, or explore correlations further?")
+                    
+                    return {
+                        'content': ''.join(response_parts),
+                        'code': None
+                    }
+                else:
+                    return {
+                        'content': f"I found your data file but couldn't analyze it: {analysis['message']}. Please try uploading a valid CSV file.",
+                        'code': None
+                    }
             else:
                 return {
-                    'content': "I notice you haven't uploaded any data yet. Please go to the 'Data' tab and upload a CSV or JSON file first, then I can analyze it for you.",
+                    'content': "I notice you haven't uploaded any data yet or the file format isn't supported. Please go to the 'Data' tab and upload a CSV file first, then I can analyze it for you.\n\n**Supported formats:** CSV files with headers",
                     'code': None
                 }
 
@@ -450,10 +525,18 @@ for col in df.select_dtypes(include=['object']).columns:
             }
 
         else:
-            return {
-                'content': f"I understand you're asking about: \"{message}\"\n\nAs your Data Intelligence Agent, I can help with:\n\n• **Data Analysis**: \"Analyze my data\", \"Show me statistics\"\n• **Visualizations**: \"Create a plot\", \"Show correlations\"\n• **Code Generation**: \"Write code to...\"\n• **Insights**: \"What trends exist?\", \"Find patterns\"\n\nPlease upload some data first, then ask specific questions about it!",
-                'code': None
-            }
+            # Check if user might be asking about data but we didn't detect it
+            csv_path = SessionManager.get_first_csv_document(session_id)
+            if csv_path:
+                return {
+                    'content': f"I can help you analyze your data! Try asking me to:\n\n• **Analyze my data** - Get comprehensive statistics and insights\n• **Show me trends** - Detect patterns and changes over time\n• **Create a visualization** - Generate charts and graphs\n• **Show correlations** - Find relationships between variables\n\nYour data file is loaded. What would you like to know about it?",
+                    'code': None
+                }
+            else:
+                return {
+                    'content': f"I understand you're asking about: \"{message}\"\n\nAs your Data Intelligence Agent, I can help with:\n\n• **Data Analysis**: \"Analyze my data\", \"Show me statistics\"\n• **Visualizations**: \"Create a plot\", \"Show correlations\"\n• **Code Generation**: \"Write code to...\"\n• **Insights**: \"What trends exist?\", \"Find patterns\"\n\nPlease upload some data first, then ask specific questions about it!",
+                    'code': None
+                }
 
 
 @method_decorator(csrf_exempt, name='dispatch')
