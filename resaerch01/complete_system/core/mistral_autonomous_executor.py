@@ -499,10 +499,15 @@ class ExecutionEngine:
         def safe_import(name, *args, **kwargs):
             """Restricted import function for common modules"""
             allowed_modules = {
-                'math', 'random', 'statistics', 'collections', 'itertools',
+                'time', 'math', 'random', 'statistics', 'collections', 'itertools',
                 'functools', 'operator', 'decimal', 'fractions', 'json',
                 're', 'string', 'datetime', 'calendar', 'heapq', 'bisect',
-                'array', 'copy', 'pprint', 'textwrap', 'unicodedata', 'typing'
+                'array', 'copy', 'pprint', 'textwrap', 'unicodedata', 'typing',
+                'sklearn', 'sklearn.model_selection', 'sklearn.ensemble',
+                'sklearn.linear_model', 'sklearn.tree', 'sklearn.naive_bayes',
+                'sklearn.neighbors', 'sklearn.svm', 'sklearn.preprocessing',
+                'sklearn.metrics', 'sklearn.cluster', 'numpy', 'pandas',
+                'scipy', 'joblib'
             }
             module_name = name.split('.')[0]
             if module_name not in allowed_modules:
@@ -552,7 +557,8 @@ class ExecutionEngine:
         
         # Pre-load common modules for convenience
         preloaded = {}
-        for mod_name in ['math', 'random', 'statistics', 'collections', 'itertools', 'functools']:
+        for mod_name in ['math', 'random', 'statistics', 'collections', 'itertools',
+                        'functools', 'numpy', 'pandas', 'sklearn', 'joblib']:
             try:
                 preloaded[mod_name] = __import__(mod_name)
             except ImportError:

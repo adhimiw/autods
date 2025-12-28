@@ -52,6 +52,20 @@ from .mistral_autonomous_executor import (
     autonomous_execute
 )
 
+from .ml_autonomous_executor import (
+    MLAutonomousExecutor,
+    MLCodeGenerator,
+    MLDatasetAnalyzer,
+    MLModelTrainer,
+    MLTaskType,
+    ModelType,
+    EvaluationMetric,
+    DatasetInfo,
+    ModelResult,
+    ComparisonResult,
+    print_comparison_result
+)
+
 __all__ = [
     # Autonomous Agent
     'AutonomousMCPServer',
@@ -94,7 +108,20 @@ __all__ = [
     'CodeArtifact',
     'ExecutionPhase',
     'TaskComplexity',
-    'autonomous_execute'
+    'autonomous_execute',
+    
+    # ML Autonomous Executor
+    'MLAutonomousExecutor',
+    'MLCodeGenerator',
+    'MLDatasetAnalyzer',
+    'MLModelTrainer',
+    'MLTaskType',
+    'ModelType',
+    'EvaluationMetric',
+    'DatasetInfo',
+    'ModelResult',
+    'ComparisonResult',
+    'print_comparison_result'
 ]
 
 __version__ = "1.0.0"
