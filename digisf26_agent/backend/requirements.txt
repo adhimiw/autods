@@ -1,0 +1,32 @@
+# Django and REST Framework
+Django>=4.2,<5.0
+djangorestframework>=3.14,<4.0
+django-cors-headers>=4.3,<5.0
+
+# Database and Storage
+chromadb>=0.4,<1.0
+pandas>=2.0,<3.0
+numpy>=1.24,<2.0
+
+# AI and ML
+mistralai>=1.0,<2.0
+openai>=1.0,<2.0
+
+# MCP Protocol
+mcp>=0.9,<1.0
+
+# ASGI/WebSocket
+channels>=4.0,<5.0
+daphne>=4.0,<5.0
+
+# Utilities
+python-dotenv>=1.0,<2.0
+python-multipart>=0.0,<1.0
+aiofiles>=23.0,<24.0
+
+# Logging and Monitoring
+structlog>=23.0,<24.0
+
+# Development
+pytest>=7.4,<8.0
+pytest-asyncio>=0.21,<1.0
