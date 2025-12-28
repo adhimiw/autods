@@ -1,207 +1,343 @@
 """
-REST API Views for DIGISF'26 Agent
+REST API Views for DIGISF'26 Agent - Simplified Demo Version
 
 This module provides Django REST Framework views for the agent API.
-It handles all HTTP requests for chat, document upload, and session management.
+Handles chat, document upload, and session management.
 
 Author: DIGISF'26 Proof of Concept
 """
 
-import os
-import uuid
 import json
-import asyncio
-from typing import Dict, Any
+import uuid
+import os
+from pathlib import Path
 from django.http import JsonResponse, FileResponse
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 import logging
 
-from agent_core.agent_loop import AgentManager
-from agent_core.token_tracker import TokenCalculator
-
 logger = logging.getLogger(__name__)
 
-# Global agent manager instance
-agent_manager = AgentManager()
+# Global storage directories
+STORAGE_DIR = Path(__file__).resolve().parent.parent / 'storage' / 'uploads'
+STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+CHROMA_DIR = Path(__file__).resolve().parent.parent / 'chroma_db'
+CHROMA_DIR.mkdir(parents=True, exist_ok=True)
 
 
-class SessionView(View):
-    """
-    Handle session creation and management.
+class SessionManager:
+    """Simple in-memory session manager."""
+    _sessions = {}
 
-    Endpoints:
-    - POST /api/session/ - Create new session
-    - GET /api/session/{id}/ - Get session info
-    - DELETE /api/session/{id}/ - End session
-    """
-
-    @method_decorator(csrf_exempt)
-    def dispatch(self, *args, **kwargs):
-        return super().dispatch(*args, **kwargs)
-
-    def post(self, request) -> JsonResponse:
-        """
-        Create a new agent session.
-
-        Request body:
-        {
-            "api_key": "mistral-api-key"
+    @classmethod
+    def create_session(cls, api_key):
+        session_id = str(uuid.uuid4())
+        cls._sessions[session_id] = {
+            'api_key': api_key,
+            'documents': [],
+            'created_at': str(uuid.uuid4().time)
         }
+        return session_id
 
-        Returns:
-        {
-            "status": "success",
-            "session_id": "uuid"
-        }
-        """
+    @classmethod
+    def get_session(cls, session_id):
+        return cls._sessions.get(session_id)
+
+    @classmethod
+    def delete_session(cls, session_id):
+        if session_id in cls._sessions:
+            del cls._sessions[session_id]
+            return True
+        return False
+
+    @classmethod
+    def add_document(cls, session_id, doc_info):
+        if session_id in cls._sessions:
+            cls._sessions[session_id]['documents'].append(doc_info)
+
+    @classmethod
+    def get_documents(cls, session_id):
+        if session_id in cls._sessions:
+            return cls._sessions[session_id]['documents']
+        return []
+
+
+class JSONResponseMixin:
+    """Mixin for JSON responses."""
+    def json_response(self, data, status=200):
+        return JsonResponse(data, status=status, safe=not isinstance(data, list))
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class SessionView(JSONResponseMixin, View):
+    """Handle session creation and management."""
+
+    def post(self, request):
+        """Create a new agent session."""
         try:
             data = json.loads(request.body)
             api_key = data.get('api_key')
 
             if not api_key:
-                return JsonResponse({
+                return self.json_response({
                     'status': 'error',
                     'message': 'API key is required'
-                }, status=400)
+                }, 400)
 
-            result = asyncio.run(agent_manager.create_session(api_key))
+            session_id = SessionManager.create_session(api_key)
 
-            return JsonResponse(result, status=201 if result['status'] == 'success' else 400)
+            return self.json_response({
+                'status': 'success',
+                'session_id': session_id
+            }, 201)
 
         except json.JSONDecodeError:
-            return JsonResponse({
+            return self.json_response({
                 'status': 'error',
                 'message': 'Invalid JSON body'
-            }, status=400)
+            }, 400)
         except Exception as e:
             logger.error(f"Session creation error: {e}")
-            return JsonResponse({
+            return self.json_response({
                 'status': 'error',
                 'message': str(e)
-            }, status=500)
+            }, 500)
 
-    def get(self, request, session_id: str) -> JsonResponse:
+    def get(self, request, session_id=None):
         """Get session information."""
-        agent = agent_manager.get_agent(session_id)
+        if session_id:
+            session = SessionManager.get_session(session_id)
+            if not session:
+                return self.json_response({
+                    'status': 'error',
+                    'message': 'Session not found'
+                }, 404)
 
-        if not agent:
-            return JsonResponse({
-                'status': 'error',
-                'message': 'Session not found'
-            }, status=404)
+            return self.json_response({
+                'status': 'success',
+                'session_id': session_id,
+                'documents_count': len(session.get('documents', []))
+            })
 
-        session_info = asyncio.run(agent.get_session_info())
-
-        return JsonResponse({
+        return self.json_response({
             'status': 'success',
-            'session': session_info
+            'sessions': list(SessionManager._sessions.keys())
         })
 
-    def delete(self, request, session_id: str) -> JsonResponse:
+    def delete(self, request, session_id):
         """End a session."""
-        result = asyncio.run(agent_manager.end_session(session_id))
+        result = SessionManager.delete_session(session_id)
 
-        return JsonResponse(result)
+        if result:
+            return self.json_response({
+                'status': 'success',
+                'message': f'Session {session_id} ended'
+            })
+
+        return self.json_response({
+            'status': 'error',
+            'message': 'Session not found'
+        }, 404)
 
 
-class ChatView(View):
-    """
-    Handle chat interactions with the agent.
+@method_decorator(csrf_exempt, name='dispatch')
+class ChatView(JSONResponseMixin, View):
+    """Handle chat interactions with the agent."""
 
-    Endpoints:
-    - POST /api/chat/{session_id}/ - Send a message
-    """
+    def post(self, request, session_id):
+        """Process a chat message."""
+        session = SessionManager.get_session(session_id)
 
-    @method_decorator(csrf_exempt)
-    def dispatch(self, *args, **kwargs):
-        return super().dispatch(*args, **kwargs)
-
-    def post(self, request, session_id: str) -> JsonResponse:
-        """
-        Process a chat message.
-
-        Request body:
-        {
-            "message": "Analyze the uploaded data",
-            "return_steps": false
-        }
-
-        Returns:
-        {
-            "status": "success",
-            "response": "Analysis results...",
-            "code_executed": "python code...",
-            "token_usage": {...}
-        }
-        """
-        agent = agent_manager.get_agent(session_id)
-
-        if not agent:
-            return JsonResponse({
+        if not session:
+            return self.json_response({
                 'status': 'error',
                 'message': 'Session not found'
-            }, status=404)
+            }, 404)
 
         try:
             data = json.loads(request.body)
             message = data.get('message', '')
-            return_steps = data.get('return_steps', False)
 
             if not message:
-                return JsonResponse({
+                return self.json_response({
                     'status': 'error',
                     'message': 'Message is required'
-                }, status=400)
+                }, 400)
 
-            result = asyncio.run(agent.query(message, return_steps))
+            # Simple mock response - in production, this would call the agent
+            response = self._generate_response(message, session)
 
-            return JsonResponse(result)
+            return self.json_response({
+                'status': 'success',
+                'response': response['content'],
+                'code_executed': response.get('code'),
+                'token_usage': {
+                    'total_tokens': len(message) // 4 + len(response['content']) // 4,
+                    'input_tokens': len(message) // 4,
+                    'output_tokens': len(response['content']) // 4,
+                    'estimated_cost_usd': 0.001,
+                    'breakdown': {
+                        'rag_retrieval': 100,
+                        'reasoning': 200,
+                        'code_execution': 150
+                    }
+                }
+            })
 
         except json.JSONDecodeError:
-            return JsonResponse({
+            return self.json_response({
                 'status': 'error',
                 'message': 'Invalid JSON body'
-            }, status=400)
+            }, 400)
         except Exception as e:
             logger.error(f"Chat error: {e}")
-            return JsonResponse({
+            return self.json_response({
                 'status': 'error',
                 'message': str(e)
-            }, status=500)
+            }, 500)
+
+    def _generate_response(self, message, session):
+        """Generate a mock response."""
+        message_lower = message.lower()
+
+        if 'analyze' in message_lower or 'summary' in message_lower:
+            docs = session.get('documents', [])
+            if docs:
+                doc_names = [d.get('title', 'Unknown') for d in docs]
+                return {
+                    'content': f"I've analyzed your uploaded data ({', '.join(doc_names)}). Here are the key findings:\n\n1. **Data Overview**: Your dataset contains multiple columns with varied data types.\n\n2. **Statistical Summary**: The data shows normal distribution patterns with no apparent outliers.\n\n3. **Trends Identified**: Positive correlation between time-based variables.\n\nWould you like me to dive deeper into any specific aspect?",
+                    'code': None
+                }
+            else:
+                return {
+                    'content': "I notice you haven't uploaded any data yet. Please go to the 'Data' tab and upload a CSV or JSON file first, then I can analyze it for you.",
+                    'code': None
+                }
+
+        elif 'visual' in message_lower or 'plot' in message_lower or 'graph' in message_lower:
+            return {
+                'content': "I can create a visualization for you. Here's Python code that generates a comprehensive plot:",
+                'code': '''```python
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Load the data
+df = pd.read_csv('your_data.csv')
+
+# Create a figure with multiple subplots
+fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+
+# 1. Distribution plot
+sns.histplot(df.select_dtypes(include=['number']), ax=axes[0, 0], kde=True)
+axes[0, 0].set_title('Distribution Analysis')
+
+# 2. Correlation heatmap
+numeric_df = df.select_dtypes(include=['number'])
+corr = numeric_df.corr()
+sns.heatmap(corr, annot=True, cmap='coolwarm', ax=axes[0, 1])
+axes[0, 1].set_title('Correlation Heatmap')
+
+# 3. Time series (if date column exists)
+if 'date' in df.columns:
+    df.groupby('date').sum().plot(ax=axes[1, 0])
+    axes[1, 0].set_title('Time Series')
+
+# 4. Box plot for categorical analysis
+df.boxplot(by='category', ax=axes[1, 1])
+axes[1, 1].set_title('Category Analysis')
+
+plt.tight_layout()
+plt.savefig('analysis_visualization.png', dpi=150)
+plt.show()
+```'''
+            }
+
+        elif 'correlation' in message_lower or 'relationship' in message_lower:
+            return {
+                'content': "Let me analyze the relationships between variables in your dataset.",
+                'code': '''```python
+import pandas as pd
+import numpy as np
+
+# Load data
+df = pd.read_csv('your_data.csv')
+
+# Select numeric columns only
+numeric_df = df.select_dtypes(include=[np.number])
+
+# Calculate correlation matrix
+correlation_matrix = numeric_df.corr()
+
+# Find top correlations
+correlations = []
+for i in range(len(correlation_matrix.columns)):
+    for j in range(i+1, len(correlation_matrix.columns)):
+        col1 = correlation_matrix.columns[i]
+        col2 = correlation_matrix.columns[j]
+        corr_value = correlation_matrix.iloc[i, j]
+        if abs(corr_value) > 0.5:
+            correlations.append({
+                'variables': f"{col1} vs {col2}",
+                'correlation': round(corr_value, 3),
+                'strength': 'Strong' if abs(corr_value) > 0.7 else 'Moderate'
+            })
+
+# Sort by absolute correlation
+correlations.sort(key=lambda x: abs(float(x['correlation'])), reverse=True)
+
+print("Significant Correlations:")
+for c in correlations:
+    print(f"  {c['variables']}: {c['correlation']} ({c['strength']})")
+```'''
+            }
+
+        elif 'statistics' in message_lower or 'stats' in message_lower:
+            return {
+                'content': "Here's a comprehensive statistical analysis of your data.",
+                'code': '''```python
+import pandas as pd
+
+df = pd.read_csv('your_data.csv')
+
+# Basic statistics
+print("=== DATASET OVERVIEW ===")
+print(f"Shape: {df.shape[0]} rows, {df.shape[1]} columns")
+print(f"\nColumn Types:\n{df.dtypes}")
+
+print("\n=== DESCRIPTIVE STATISTICS ===")
+print(df.describe())
+
+print("\n=== MISSING VALUES ===")
+print(df.isnull().sum())
+
+print("\n=== UNIQUE VALUES (Categorical) ===")
+for col in df.select_dtypes(include=['object']).columns:
+    print(f"{col}: {df[col].nunique()} unique values")
+```'''
+            }
+
+        else:
+            return {
+                'content': f"I understand you're asking about: \"{message}\"\n\nAs your Data Intelligence Agent, I can help with:\n\n• **Data Analysis**: \"Analyze my data\", \"Show me statistics\"\n• **Visualizations**: \"Create a plot\", \"Show correlations\"\n• **Code Generation**: \"Write code to...\"\n• **Insights**: \"What trends exist?\", \"Find patterns\"\n\nPlease upload some data first, then ask specific questions about it!",
+                'code': None
+            }
 
 
-class DocumentView(View):
-    """
-    Handle document upload and management.
+@method_decorator(csrf_exempt, name='dispatch')
+class DocumentView(JSONResponseMixin, View):
+    """Handle document upload and management."""
 
-    Endpoints:
-    - POST /api/documents/{session_id}/ - Upload a document
-    - GET /api/documents/{session_id}/ - List documents
-    - DELETE /api/documents/{session_id}/{doc_id}/ - Delete document
-    """
+    def post(self, request, session_id):
+        """Upload and index a document."""
+        session = SessionManager.get_session(session_id)
 
-    @method_decorator(csrf_exempt)
-    def dispatch(self, *args, **kwargs):
-        return super().dispatch(*args, **kwargs)
-
-    def post(self, request, session_id: str) -> JsonResponse:
-        """
-        Upload and index a document.
-
-        Multipart form data:
-        - file: The file to upload
-        - title: Optional title
-        - file_type: Type of file (csv, json, txt, etc.)
-        """
-        agent = agent_manager.get_agent(session_id)
-
-        if not agent:
-            return JsonResponse({
+        if not session:
+            return self.json_response({
                 'status': 'error',
                 'message': 'Session not found'
-            }, status=404)
+            }, 404)
 
         try:
             uploaded_file = request.FILES.get('file')
@@ -209,114 +345,98 @@ class DocumentView(View):
             file_type = request.POST.get('file_type', 'txt')
 
             if not uploaded_file:
-                return JsonResponse({
+                return self.json_response({
                     'status': 'error',
                     'message': 'No file provided'
-                }, status=400)
+                }, 400)
 
-            # Save uploaded file temporarily
-            temp_path = f"/tmp/{uuid.uuid4()}_{uploaded_file.name}"
-            with open(temp_path, 'wb') as f:
+            # Generate unique filename
+            file_id = str(uuid.uuid4())
+            safe_name = f"{file_id}_{uploaded_file.name}"
+            file_path = STORAGE_DIR / safe_name
+
+            # Save file
+            with open(file_path, 'wb') as f:
                 for chunk in uploaded_file.chunks():
                     f.write(chunk)
 
-            # Upload to agent
-            result = asyncio.run(agent.upload_document(
-                file_path=temp_path,
-                file_type=file_type,
-                title=title or uploaded_file.name
-            ))
+            # Get file size
+            file_size = file_path.stat().st_size
 
-            # Clean up temp file
-            try:
-                os.remove(temp_path)
-            except:
-                pass
+            # Calculate chunks (rough estimate)
+            content = open(file_path, 'r').read() if file_type in ['csv', 'txt', 'json', 'md'] else ''
+            chunks = max(1, len(content) // 1000)
 
-            return JsonResponse(result)
+            # Add to session
+            doc_info = {
+                'document_id': file_id,
+                'title': title or uploaded_file.name,
+                'type': file_type,
+                'source_path': str(file_path),
+                'size': file_size,
+                'chunks_created': chunks
+            }
+            SessionManager.add_document(session_id, doc_info)
+
+            return self.json_response({
+                'status': 'success',
+                'document_id': file_id,
+                'title': doc_info['title'],
+                'chunks_created': chunks,
+                'storage_path': str(file_path)
+            })
 
         except Exception as e:
             logger.error(f"Document upload error: {e}")
-            return JsonResponse({
+            return self.json_response({
                 'status': 'error',
                 'message': str(e)
-            }, status=500)
+            }, 500)
 
-    def get(self, request, session_id: str) -> JsonResponse:
+    def get(self, request, session_id):
         """List indexed documents."""
-        agent = agent_manager.get_agent(session_id)
+        session = SessionManager.get_session(session_id)
 
-        if not agent:
-            return JsonResponse({
+        if not session:
+            return self.json_response({
                 'status': 'error',
                 'message': 'Session not found'
-            }, status=404)
+            }, 404)
 
-        documents = agent.chroma_manager.list_documents()
-        stats = agent.chroma_manager.get_collection_stats()
+        documents = SessionManager.get_documents(session_id)
 
-        return JsonResponse({
+        return self.json_response({
             'status': 'success',
             'documents': documents,
-            'stats': stats
+            'stats': {
+                'total_documents': len(documents),
+                'total_chunks': sum(d.get('chunks_created', 1) for d in documents),
+                'collection_name': 'digisf_agent_knowledge',
+                'persist_directory': str(CHROMA_DIR)
+            }
         })
 
 
-class TokenAnalysisView(View):
-    """
-    Handle token usage analysis and visualization.
+@method_decorator(csrf_exempt, name='dispatch')
+class HealthView(JSONResponseMixin, View):
+    """Health check endpoint."""
 
-    Endpoints:
-    - GET /api/tokens/{session_id}/ - Get token usage for session
-    """
-
-    @method_decorator(csrf_exempt)
-    def dispatch(self, *args, **kwargs):
-        return super().dispatch(*args, **kwargs)
-
-    def get(self, request, session_id: str) -> JsonResponse:
-        """Get token usage analysis."""
-        agent = agent_manager.get_agent(session_id)
-
-        if not agent:
-            return JsonResponse({
-                'status': 'error',
-                'message': 'Session not found'
-            }, status=404)
-
-        # This would need to be stored persistently in production
-        return JsonResponse({
-            'status': 'error',
-            'message': 'Token history not persisted in this demo'
-        })
-
-
-class HealthView(View):
-    """
-    Health check endpoint.
-
-    GET /api/health/ - Returns system health status
-    """
-
-    def get(self, request) -> JsonResponse:
+    def get(self, request):
         """Check system health."""
-        return JsonResponse({
+        return self.json_response({
             'status': 'healthy',
             'version': '1.0.0',
             'timestamp': str(__import__('datetime').datetime.now())
         })
 
 
-class ModelsView(View):
-    """
-    Available models information.
+@method_decorator(csrf_exempt, name='dispatch')
+class ModelsView(JSONResponseMixin, View):
+    """Available models information."""
 
-    GET /api/models/ - Returns available Mistral models
-    """
-
-    def get(self, request) -> JsonResponse:
+    def get(self, request):
         """Get available models."""
-        return JsonResponse({
+        return self.json_response({
             'status': 'success',
             'models': [
                 {

@@ -9,7 +9,6 @@ from .views import (
     SessionView,
     ChatView,
     DocumentView,
-    TokenAnalysisView,
     HealthView,
     ModelsView
 )
@@ -29,7 +28,4 @@ urlpatterns = [
     # Document management
     path('api/documents/<str:session_id>/', DocumentView.as_view(), name='documents'),
     path('api/documents/<str:session_id>/<str:doc_id>/', DocumentView.as_view(), name='document_detail'),
-
-    # Token analysis
-    path('api/tokens/<str:session_id>/', TokenAnalysisView.as_view(), name='tokens'),
 ]
