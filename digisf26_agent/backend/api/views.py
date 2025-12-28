@@ -10,6 +10,8 @@ Author: DIGISF'26 Proof of Concept
 import json
 import uuid
 import os
+import pandas as pd
+import numpy as np
 from pathlib import Path
 from django.http import JsonResponse, FileResponse
 from django.views import View
@@ -62,11 +64,140 @@ class SessionManager:
             return cls._sessions[session_id]['documents']
         return []
 
+    @classmethod
+    def get_first_csv_document(cls, session_id):
+        """Get the first CSV document's path if available."""
+        if session_id in cls._sessions:
+            for doc in cls._sessions[session_id].get('documents', []):
+                if doc.get('type') == 'csv':
+                    source_path = doc.get('source_path')
+                    if source_path and os.path.exists(source_path):
+                        return source_path
+        return None
+
 
 class JSONResponseMixin:
     """Mixin for JSON responses."""
     def json_response(self, data, status=200):
         return JsonResponse(data, status=status, safe=not isinstance(data, list))
+
+
+def analyze_csv_data(file_path):
+    """
+    Analyze CSV data and return comprehensive statistics and insights.
+    
+    Args:
+        file_path: Path to the CSV file
+        
+    Returns:
+        dict: Analysis results including overview, statistics, and insights
+    """
+    try:
+        df = pd.read_csv(file_path)
+        
+        # Basic overview
+        overview = {
+            'shape': {'rows': int(df.shape[0]), 'columns': int(df.shape[1])},
+            'columns': list(df.columns),
+            'column_types': {col: str(dtype) for col, dtype in df.dtypes.items()}
+        }
+        
+        # Statistical summary for numeric columns
+        numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+        if numeric_cols:
+            numeric_stats = df[numeric_cols].describe().to_dict()
+        else:
+            numeric_stats = {}
+        
+        # Missing values analysis
+        missing_values = df.isnull().sum().to_dict()
+        total_missing = df.isnull().sum().sum()
+        missing_percentage = (total_missing / (df.shape[0] * df.shape[1])) * 100
+        
+        # Categorical columns analysis
+        categorical_cols = df.select_dtypes(include=['object']).columns.tolist()
+        categorical_stats = {}
+        for col in categorical_cols:
+            value_counts = df[col].value_counts().head(10).to_dict()
+            categorical_stats[col] = {
+                'unique_values': int(df[col].nunique()),
+                'top_values': value_counts
+            }
+        
+        # Correlation analysis for numeric columns
+        correlations = {}
+        if len(numeric_cols) >= 2:
+            corr_matrix = df[numeric_cols].corr()
+            # Find strong correlations
+            strong_correlations = []
+            for i in range(len(corr_matrix.columns)):
+                for j in range(i+1, len(corr_matrix.columns)):
+                    corr_value = corr_matrix.iloc[i, j]
+                    if abs(corr_value) > 0.5:
+                        strong_correlations.append({
+                            'variables': f"{corr_matrix.columns[i]} vs {corr_matrix.columns[j]}",
+                            'correlation': round(float(corr_value), 3),
+                            'strength': 'Strong' if abs(corr_value) > 0.7 else 'Moderate'
+                        })
+            correlations = {
+                'strong_correlations': strong_correlations,
+                'matrix_available': True
+            }
+        
+        # Trend detection (basic)
+        trends = []
+        for col in numeric_cols:
+            col_data = df[col].dropna()
+            if len(col_data) > 1:
+                first_half_mean = col_data[:len(col_data)//2].mean()
+                second_half_mean = col_data[len(col_data)//2:].mean()
+                if first_half_mean != 0:
+                    pct_change = ((second_half_mean - first_half_mean) / abs(first_half_mean)) * 100
+                    if abs(pct_change) > 10:
+                        trend_direction = 'increasing' if pct_change > 0 else 'decreasing'
+                        trends.append({
+                            'column': col,
+                            'direction': trend_direction,
+                            'change_pct': round(abs(pct_change), 2)
+                        })
+        
+        # Data quality assessment
+        quality_score = 100 - missing_percentage
+        if quality_score >= 90:
+            quality_rating = 'Excellent'
+        elif quality_score >= 75:
+            quality_rating = 'Good'
+        elif quality_score >= 50:
+            quality_rating = 'Fair'
+        else:
+            quality_rating = 'Needs Cleaning'
+        
+        return {
+            'status': 'success',
+            'file_analyzed': os.path.basename(file_path),
+            'overview': overview,
+            'statistics': {
+                'numeric_summary': numeric_stats,
+                'categorical_summary': categorical_stats
+            },
+            'data_quality': {
+                'quality_score': round(quality_score, 2),
+                'quality_rating': quality_rating,
+                'total_missing_values': int(total_missing),
+                'missing_percentage': round(missing_percentage, 2),
+                'missing_by_column': {k: int(v) for k, v in missing_values.items() if v > 0}
+            },
+            'correlations': correlations,
+            'trends': trends,
+            'sample_data': df.head(5).to_dict('records')
+        }
+        
+    except Exception as e:
+        logger.error(f"CSV analysis error: {e}")
+        return {
+            'status': 'error',
+            'message': str(e)
+        }
 
 
 @method_decorator(csrf_exempt, name='dispatch')
