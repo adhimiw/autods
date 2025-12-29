@@ -72,8 +72,6 @@ pydantic>=2.0.0
 tqdm>=4.65.0
 colorlog>=6.7.0
 kagglehub>=0.1.0
-httpx>=0.25.0
-python-multipart>=0.0.6
 
 # =============================================================================
 # RAG & VECTOR STORAGE (NEW)
@@ -87,7 +85,6 @@ sentence-transformers>=2.2.0
 pytest>=7.4.0
 pytest-cov>=4.1.0
 pytest-asyncio>=0.21.0
-httpx>=0.25.0  # For FastAPI testing
 
 # =============================================================================
 # DEVELOPMENT

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokéDex - MS-DOS Aesthetic Test</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="static/css/main.css">
+    <link rel="stylesheet" href="static/css/chat.css">
+    <link rel="stylesheet" href="static/css/upload.css">
+    <style>
+        /* Test page specific styles */
+        .test-section {
+            margin-bottom: 40px;
+        }
+        .test-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.2rem;
+            color: #DC0A2D;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 4px solid #555;
+        }
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .test-card {
+            background: #1a1a2e;
+            padding: 20px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <!-- CRT Scanline Overlay -->
+    <div class="scanlines"></div>
+    
+    <div class="crt-container">
+        <div class="app-container">
+            <!-- Header -->
+            <header class="app-header">
+                <h1>POKÉDEX</h1>
+                <p class="subtitle">VGA Mode 13h Retro Edition</p>
+            </header>
+            
+            <!-- Navigation -->
+            <nav class="main-nav">
+                <button class="nav-btn active">PokéDex</button>
+                <button class="nav-btn">Analysis</button>
+                <button class="nav-btn">Chat</button>
+                <button class="nav-btn">Settings</button>
+            </nav>
+            
+            <!-- Test Grid -->
+            <div class="test-grid">
+                <!-- Card Test -->
+                <section class="test-section">
+                    <h2 class="test-title">Retro Cards</h2>
+                    <div class="retro-card">
+                        <h3 class="retro-card-title">Card Title</h3>
+                        <p style="color: #aaa; font-family: 'VT323', monospace; font-size: 1.1rem;">
+                            This is a retro-styled card component with chunky borders and pixelated typography.
+                        </p>
+                        <button class="retro-btn primary" style="margin-top: 15px;">Primary</button>
+                        <button class="retro-btn success" style="margin-top: 15px;">Success</button>
+                        <button class="retro-btn danger" style="margin-top: 15px;">Danger</button>
+                    </div>
+                </section>
+                
+                <!-- Button Test -->
+                <section class="test-section">
+                    <h2 class="test-title">Buttons</h2>
+                    <div class="retro-card">
+                        <button class="retro-btn">Default</button>
+                        <button class="retro-btn primary">Primary</button>
+                        <button class="retro-btn success">Success</button>
+                        <button class="retro-btn danger">Danger</button>
+                        <br><br>
+                        <button class="nav-btn">Nav Button</button>
+                    </div>
+                </section>
+                
+                <!-- Form Test -->
+                <section class="test-section">
+                    <h2 class="test-title">Form Elements</h2>
+                    <div class="retro-card">
+                        <label class="retro-label">Pokemon Name</label>
+                        <input type="text" class="retro-input" placeholder="Enter name...">
+                        <br><br>
+                        <label class="retro-label">Description</label>
+                        <input type="text" class="retro-input" placeholder="Type here...">
+                    </div>
+                </section>
+                
+                <!-- Progress Bar Test -->
+                <section class="test-section">
+                    <h2 class="test-title">Progress Bars</h2>
+                    <div class="retro-card">
+                        <div class="progress-container">
+                            <div class="progress-header">
+                                <span class="progress-label">Analysis Progress</span>
+                                <span class="progress-value">75%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 75%;"></div>
+                            </div>
+                            <p class="progress-message">Training machine learning models...</p>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Status Badge Test -->
+                <section class="test-section">
+                    <h2 class="test-title">Status Badges</h2>
+                    <div class="retro-card">
+                        <span class="status-badge status-running">Running</span>
+                        <span class="status-badge status-completed">Completed</span>
+                        <span class="status-badge status-error">Error</span>
+                        <span class="status-badge status-idle">Idle</span>
+                    </div>
+                </section>
+                
+                <!-- Pokemon List Test -->
+                <section class="test-section">
+                    <h2 class="test-title">PokéDex List</h2>
+                    <div class="retro-card">
+                        <div class="pokedex-screen">
+                            <div class="pokemon-list">
+                                <div class="pokemon-item selected">
+                                    <span class="pokemon-number">#001</span>
+                                    <span class="pokemon-name">Bulbasaur</span>
+                                    <span class="pokemon-type type-grass">Grass</span>
+                                </div>
+                                <div class="pokemon-item">
+                                    <span class="pokemon-number">#002</span>
+                                    <span class="pokemon-name">Ivysaur</span>
+                                    <span class="pokemon-type type-grass">Grass</span>
+                                </div>
+                                <div class="pokemon-item">
+                                    <span class="pokemon-number">#003</span>
+                                    <span class="pokemon-name">Venusaur</span>
+                                    <span class="pokemon-type type-poison">Poison</span>
+                                </div>
+                                <div class="pokemon-item">
+                                    <span class="pokemon-number">#004</span>
+                                    <span class="pokemon-name">Charmander</span>
+                                    <span class="pokemon-type type-fire">Fire</span>
+                                </div>
+                                <div class="pokemon-item">
+                                    <span class="pokemon-number">#005</span>
+                                    <span class="pokemon-name">Charmeleon</span>
+                                    <span class="pokemon-type type-fire">Fire</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Pokemon Detail Test -->
+                <section class="test-section">
+                    <h2 class="test-title">PokéDex Detail</h2>
+                    <div class="retro-card">
+                        <div class="pokedex-screen">
+                            <div class="pokemon-detail">
+                                <div class="pokemon-sprite-container">
+                                    <div class="pokemon-sprite" style="background: #fff; display: flex; align-items: center; justify-content: center; font-size: 3rem;">
+                                        🌿
+                                    </div>
+                                </div>
+                                <div class="pokemon-info">
+                                    <h2>#001 Bulbasaur</h2>
+                                    <div class="pokemon-types">
+                                        <span class="type-badge type-grass">Grass</span>
+                                        <span class="type-badge type-poison">Poison</span>
+                                    </div>
+                                    <div class="stats-container">
+                                        <div class="stat-row stat-hp">
+                                            <span class="stat-label">HP</span>
+                                            <div class="stat-bar-container">
+                                                <div class="stat-bar" style="width: 45%;"></div>
+                                            </div>
+                                            <span class="stat-value">45</span>
+                                        </div>
+                                        <div class="stat-row stat-attack">
+                                            <span class="stat-label">ATK</span>
+                                            <div class="stat-bar-container">
+                                                <div class="stat-bar" style="width: 49%;"></div>
+                                            </div>
+                                            <span class="stat-value">49</span>
+                                        </div>
+                                        <div class="stat-row stat-defense">
+                                            <span class="stat-label">DEF</span>
+                                            <div class="stat-bar-container">
+                                                <div class="stat-bar" style="width: 49%;"></div>
+                                            </div>
+                                            <span class="stat-value">49</span>
+                                        </div>
+                                        <div class="stat-row stat-speed">
+                                            <span class="stat-label">SPD</span>
+                                            <div class="stat-bar-container">
+                                                <div class="stat-bar" style="width: 65%;"></div>
+                                            </div>
+                                            <span class="stat-value">65</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Chat Interface Test -->
+                <section class="test-section">
+                    <h2 class="test-title">Chat Interface</h2>
+                    <div class="chat-container">
+                        <div class="chat-header">
+                            <h3>Assistant</h3>
+                            <span class="chat-status">Online</span>
+                        </div>
+                        <div class="chat-messages">
+                            <div class="chat-message assistant">
+                                <div class="message-bubble">
+                                    <div class="message-header">
+                                        <span class="message-role">AI</span>
+                                        <span class="message-time">14:47:19</span>
+                                    </div>
+                                    <div class="message-content">
+                                        Hello! I'm your data analysis assistant. How can I help you today?
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="chat-message user">
+                                <div class="message-bubble">
+                                    <div class="message-header">
+                                        <span class="message-time">14:47:25</span>
+                                        <span class="message-role">You</span>
+                                    </div>
+                                    <div class="message-content">
+                                        Tell me about Bulbasaur's stats.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="chat-message assistant">
+                                <div class="message-bubble">
+                                    <div class="message-header">
+                                        <span class="message-role">AI</span>
+                                        <span class="message-time">14:47:28</span>
+                                    </div>
+                                    <div class="message-content">
+                                        Bulbasaur has 45 HP, 49 Attack, 49 Defense, and 65 Speed. Its special stat is 65.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-input-container">
+                            <textarea class="chat-input" placeholder="Type your message...">Tell me more about Pokemon</textarea>
+                            <button class="chat-send-btn">Send</button>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Upload Interface Test -->
+                <section class="test-section">
+                    <h2 class="test-title">Upload Interface</h2>
+                    <div class="upload-container">
+                        <div class="drop-zone" id="drop-zone">
+                            <span class="drop-zone-icon">📁</span>
+                            <p class="drop-zone-text">Drop Your File Here</p>
+                            <p class="drop-zone-subtext">or click to browse</p>
+                            <label class="browse-btn">
+                                Browse Files
+                                <input type="file" class="file-input" id="file-input">
+                            </label>
+                        </div>
+                        <div class="supported-formats">
+                            <p class="supported-formats-title">Supported Formats</p>
+                            <div class="format-tags">
+                                <span class="format-tag">CSV</span>
+                                <span class="format-tag">XLSX</span>
+                                <span class="format-tag">JSON</span>
+                                <span class="format-tag">PARQUET</span>
+                            </div>
+                        </div>
+                        <button class="upload-btn">Upload File</button>
+                    </div>
+                </section>
+                
+                <!-- Log Console Test -->
+                <section class="test-section">
+                    <h2 class="test-title">Log Console</h2>
+                    <div class="log-console">
+                        <div class="log-entry">
+                            <span class="log-time">14:47:19</span>
+                            <span class="log-level info">[INFO]</span>
+                            <span class="log-message">Application initialized</span>
+                        </div>
+                        <div class="log-entry">
+                            <span class="log-time">14:47:20</span>
+                            <span class="log-level success">[SUCCESS]</span>
+                            <span class="log-message">Connected to analysis server</span>
+                        </div>
+                        <div class="log-entry">
+                            <span class="log-time">14:47:21</span>
+                            <span class="log-level warning">[WARNING]</span>
+                            <span class="log-message">Large dataset detected - processing may take longer</span>
+                        </div>
+                        <div class="log-entry">
+                            <span class="log-time">14:47:22</span>
+                            <span class="log-level error">[ERROR]</span>
+                            <span class="log-message">Failed to load optional dependency</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            
+            <!-- Footer -->
+            <footer style="text-align: center; padding: 40px 0; color: #555; font-family: 'VT323', monospace;">
+                <p>MS-DOS PokéDex Aesthetic - VGA Mode 13h</p>
+                <p style="font-size: 0.8rem;">Press Start 2P Font Required for Full Effect</p>
+            </footer>
+        </div>
+    </div>
+    
+    <!-- Notification Container -->
+    <div class="notification-container" id="notification-container"></div>
+    
+    <script>
+        // Test notification function
+        function showTestNotification() {
+            const container = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            notification.className = 'notification success';
+            notification.innerHTML = `
+                <span class="notification-icon">✓</span>
+                <span class="notification-message">CSS loaded successfully!</span>
+            `;
+            container.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('fade-out');
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+        
+        // Drop zone interaction
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            showTestNotification();
+        });
+        
+        fileInput.addEventListener('change', () => {
+            showTestNotification();
+        });
+        
+        // Show notification on load
+        window.addEventListener('load', () => {
+            setTimeout(showTestNotification, 500);
+        });
+    </script>
+</body>
+</html>
