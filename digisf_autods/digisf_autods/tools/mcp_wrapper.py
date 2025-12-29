@@ -10,9 +10,19 @@ import json
 import logging
 import subprocess
 from typing import Any, Dict, List, Optional, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class MCPConfig:
+    """Configuration for MCP server connection."""
+    server_name: str
+    command: List[str]
+    env: Dict[str, str] = field(default_factory=dict)
+    timeout: int = 30
+    auto_connect: bool = False
 
 
 @dataclass

@@ -13,8 +13,11 @@ The PlannerAgent serves as the "Brain" of the autonomous data science system.
 
 import json
 import logging
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 from dataclasses import dataclass, field
+
+import pandas as pd
 
 from smolagents import CodeAgent, LiteLLMModel
 from smolagents.models import ChatMessage
@@ -640,3 +643,176 @@ Return ONLY the JSON object, no additional text.
             "current_plan": self.current_plan.task_id if self.current_plan else None,
             "task_counter": self.task_counter
         }
+
+    # =========================================================================
+    # EDA, ML, and Feature Engineering Methods
+    # =========================================================================
+
+    def run_eda(self, df: pd.DataFrame, dataset_name: str = "Dataset") -> Dict[str, Any]:
+        """
+        Run comprehensive Exploratory Data Analysis.
+
+        Args:
+            df: Input DataFrame
+            dataset_name: Name for the analysis report
+
+        Returns:
+            Complete EDA report with charts and insights
+        """
+        from ..tools.eda_tools import EDATools
+
+        if self.verbose:
+            print(f"\n🔍 Running EDA on {dataset_name}...")
+
+        eda_tools = EDATools()
+        report = eda_tools.generate_full_eda_report(df, dataset_name)
+
+        if self.verbose:
+            print(f"   ✅ EDA complete: {report['summary']['total_charts_generated']} charts generated")
+            print(f"   📊 {len(report['insights'])} insights generated")
+            print(f"   💡 {len(report['recommendations'])} recommendations provided")
+
+        return report
+
+    def run_ml_pipeline(
+        self,
+        df: pd.DataFrame,
+        target_column: str,
+        dataset_name: str = "Dataset"
+    ) -> Dict[str, Any]:
+        """
+        Run complete ML pipeline: data prep, training, evaluation, comparison.
+
+        Args:
+            df: Input DataFrame
+            target_column: Name of the target column
+            dataset_name: Name for the report
+
+        Returns:
+            Complete ML pipeline results with model comparisons
+        """
+        from ..tools.ml_tools import MLTools
+
+        if self.verbose:
+            print(f"\n🤖 Running ML Pipeline on {dataset_name}...")
+            print(f"   Target: {target_column}")
+
+        ml_tools = MLTools()
+        results = ml_tools.run_full_ml_pipeline(df, target_column, dataset_name)
+
+        if self.verbose:
+            print(f"   ✅ ML Pipeline complete")
+            print(f"   🏆 Best Model: {results['best_model']['name']}")
+            print(f"   📊 {results['summary']['total_charts_generated']} charts generated")
+
+        return results
+
+    def run_feature_analysis(
+        self,
+        df: pd.DataFrame,
+        target_column: str
+    ) -> Dict[str, Any]:
+        """
+        Run comprehensive feature engineering analysis.
+
+        Args:
+            df: Input DataFrame
+            target_column: Target column name
+
+        Returns:
+            Complete feature engineering analysis results
+        """
+        from ..tools.feature_tools import FeatureEngineeringTools
+
+        if self.verbose:
+            print(f"\n⚙️ Running Feature Analysis...")
+            print(f"   Target: {target_column}")
+
+        fe_tools = FeatureEngineeringTools()
+        results = fe_tools.run_full_feature_analysis(df, target_column)
+
+        if self.verbose:
+            print(f"   ✅ Feature Analysis complete")
+            print(f"   📉 Features: {results['summary']['n_features_original']} → {results['summary']['n_features_selected']} selected")
+
+        return results
+
+    def analyze_and_predict(
+        self,
+        df: pd.DataFrame,
+        target_column: str,
+        dataset_name: str = "Dataset"
+    ) -> Dict[str, Any]:
+        """
+        Run complete analysis: EDA → Feature Engineering → ML Pipeline.
+
+        This is the main entry point for comprehensive data science tasks.
+
+        Args:
+            df: Input DataFrame
+            target_column: Name of the target column
+            dataset_name: Name for the reports
+
+        Returns:
+            Complete analysis results with all reports
+        """
+        if self.verbose:
+            print("\n" + "="*60)
+            print(f"Starting Complete Analysis: {dataset_name}")
+            print("="*60)
+
+        results = {
+            "metadata": {
+                "dataset_name": dataset_name,
+                "target_column": target_column,
+                "timestamp": datetime.now().isoformat()
+            },
+            "eda_report": None,
+            "feature_analysis": None,
+            "ml_results": None,
+            "charts": {}
+        }
+
+        # Step 1: EDA
+        if self.verbose:
+            print("\n" + "-"*40)
+            print("Step 1: Exploratory Data Analysis")
+            print("-"*40)
+
+        results["eda_report"] = self.run_eda(df, dataset_name)
+        results["charts"].update(results["eda_report"].get("charts", {}))
+
+        # Step 2: Feature Analysis
+        if self.verbose:
+            print("\n" + "-"*40)
+            print("Step 2: Feature Engineering Analysis")
+            print("-"*40)
+
+        results["feature_analysis"] = self.run_feature_analysis(df, target_column)
+        results["charts"].update(results["feature_analysis"].get("pca_charts", {}))
+
+        # Step 3: ML Pipeline
+        if self.verbose:
+            print("\n" + "-"*40)
+            print("Step 3: ML Pipeline")
+            print("-"*40)
+
+        results["ml_results"] = self.run_ml_pipeline(df, target_column, dataset_name)
+        results["charts"].update(results["ml_results"].get("charts", {}))
+
+        # Summary
+        total_charts = (
+            results["eda_report"]["summary"]["total_charts_generated"] +
+            results["ml_results"]["summary"]["total_charts_generated"]
+        )
+
+        if self.verbose:
+            print("\n" + "="*60)
+            print("Analysis Complete!")
+            print("="*60)
+            print(f"Total charts generated: {total_charts}")
+            print(f"Best model: {results['ml_results']['best_model']['name']}")
+            print(f"Best model score: {results['ml_results']['best_model']['score']:.4f}")
+            print("="*60)
+
+        return results
