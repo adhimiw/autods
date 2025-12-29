@@ -1,0 +1,47 @@
+# DIGISF-AutoDS Configuration Settings
+# This file contains all configurable parameters for the autonomous agent
+
+# LLM Configuration
+llm:
+  provider: "openai"  # Options: openai, anthropic, mistral
+  model: "gpt-4o"
+  temperature: 0.1
+  max_tokens: 4000
+
+# Agent Configuration
+agent:
+  name: "DIGISF-AutoDS"
+  role: "Lead Data Scientist"
+  verbose: true
+  planning_depth: 3  # Depth of hierarchical task decomposition
+
+# Case-Based Reasoning (CBR) Configuration
+cbr:
+  enabled: true
+  similarity_threshold: 0.7
+  max_cases: 100
+  case_storage_path: "./digisf_autods/memory/cases"
+
+# Model Context Protocol (MCP) Configuration
+mcp:
+  enabled: true
+  servers:
+    - name: "filesystem"
+      enabled: true
+    - name: "github"
+      enabled: false
+    - name: "vscode"
+      enabled: false
+
+# Data Paths
+data:
+  input_dir: "./data/input"
+  output_dir: "./data/output"
+  models_dir: "./data/output/models"
+  reports_dir: "./data/output/reports"
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "./logs/agent.log"
