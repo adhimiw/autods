@@ -1,0 +1,21 @@
+Initial commit: DigiSF AutoDS - Autonomous Data Science Agent
+
+Features:
+- Multi-model LLM support (Qwen via Baseten, Mistral)
+- Autonomous data science pipeline (EDA, ML, DL models)
+- Retro mainframe web interface with FastAPI
+- WebSocket real-time streaming
+- RAG-powered chatbot with ChromaDB
+- LLM Council for hypothesis generation
+- MCP server support (Word documents, filesystem, etc.)
+- File upload and dataset management
+- Comprehensive analysis and reporting
+
+Technologies:
+- Python 3.8+ with FastAPI
+- Pandas, NumPy, Scikit-learn, PyTorch
+- ChromaDB for vector storage
+- Baseten API for Qwen3-Coder model
+- Mistral API for reasoning
+- Bootstrap 5 responsive UI
+- WebSocket for real-time updates

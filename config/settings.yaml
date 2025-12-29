@@ -1,0 +1,77 @@
+# DIGISF-AutoDS Configuration Settings
+# Updated for Baseten API with Qwen3-Coder model
+
+# LLM Configuration
+llm:
+  # Multi-Model Configuration
+  multi_model:
+    enabled: true
+    routing_strategy: "auto"  # "auto", "round_robin", "specific"
+    default_model: "qwen"
+    models:
+      qwen:
+        name: "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+        provider: "baseten"
+        base_url: "https://inference.baseten.co/v1"
+        api_key_env: "BASETEN_API_KEY"
+        strengths: ["coding", "analysis", "reasoning"]
+        context_length: 32000
+        
+      mistral:
+        name: "mistral-large-latest"
+        provider: "mistral"
+        base_url: "https://api.mistral.ai/v1"
+        api_key_env: "MISTRAL_API_KEY"
+        strengths: ["reasoning", "math", "general"]
+        context_length: 32000
+  
+  # Default single model config (for backward compatibility)
+  provider: "baseten"
+  base_url: "https://inference.baseten.co/v1"
+  model: "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+  temperature: 0.1
+  max_tokens: 4000
+  api_key_env: "OPENAI_API_KEY"
+
+# Agent Configuration
+agent:
+  name: "DIGISF-AutoDS"
+  role: "Lead Data Scientist"
+  verbose: true
+  planning_depth: 3  # Depth of hierarchical task decomposition
+
+# Case-Based Reasoning (CBR) Configuration
+cbr:
+  enabled: true
+  similarity_threshold: 0.7
+  max_cases: 100
+  case_storage_path: "./digisf_autods/memory/cases"
+
+# Model Context Protocol (MCP) Configuration
+mcp:
+  enabled: true
+  servers:
+    - name: "filesystem"
+      enabled: true
+    - name: "github"
+      enabled: false
+    - name: "vscode"
+      enabled: false
+    - name: "word-document-server"
+      enabled: true
+      command: "uvx"
+      args: ["--from", "office-word-mcp-server", "word_mcp_server"]
+      description: "Word Document MCP Server - Read, write, and manipulate Microsoft Word documents"
+
+# Data Paths
+data:
+  input_dir: "./data/input"
+  output_dir: "./data/output"
+  models_dir: "./data/output/models"
+  reports_dir: "./data/output/reports"
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "./logs/agent.log"
