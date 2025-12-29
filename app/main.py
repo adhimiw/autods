@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -92,8 +92,16 @@ app.add_middleware(
 static_dir = Path(__file__).parent / "static"
 templates_dir = Path(__file__).parent / "templates"
 
+# Also support the new frontend
+new_frontend_dir = Path(__file__).parent.parent.parent / "app"
+
 if static_dir.exists():
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+# Mount new frontend static files
+new_static_dir = new_frontend_dir / "static"
+if new_static_dir.exists():
+    app.mount("/frontend/static", StaticFiles(directory=str(new_static_dir)), name="frontend_static")
 
 
 # Pydantic models for API
@@ -302,15 +310,30 @@ CPU: OK
 
 
 @app.get("/", response_class=HTMLResponse)
-async def get_terminal():
-    """Serve the retro terminal interface."""
-    template_path = templates_dir / "terminal.html"
+async def get_frontend():
+    """Serve the new blue-themed frontend."""
+    template_path = new_frontend_dir / "templates" / "index.html"
     
     if template_path.exists():
         return FileResponse(str(template_path))
     
-    # Return inline HTML if template not found
+    # Fallback to terminal if new frontend not found
+    template_path = templates_dir / "terminal.html"
+    if template_path.exists():
+        return FileResponse(str(template_path))
+    
     return get_inline_terminal_html()
+
+
+@app.get("/app")
+async def get_app_frontend():
+    """Serve the new frontend explicitly."""
+    template_path = new_frontend_dir / "templates" / "index.html"
+    
+    if template_path.exists():
+        return FileResponse(str(template_path))
+    
+    raise HTTPException(status_code=404, detail="Frontend not found")
 
 
 @app.get("/api/status")
@@ -327,17 +350,15 @@ async def get_status():
 @app.post("/api/analyze")
 async def analyze_data(request: AnalysisRequest):
     """Run data analysis via REST API."""
-    if agent is None:
-        raise HTTPException(status_code=503, detail="Agent not initialized")
-    
+    # Allow analysis without agent (demo mode)
     try:
-        # This would call the actual agent in a full implementation
         result = {
             "status": "success",
             "command": request.command,
             "data_path": request.data_path,
             "message": "Analysis queued successfully",
-            "estimated_time": "2-5 minutes"
+            "estimated_time": "2-5 minutes",
+            "demo_mode": agent is None
         }
         return result
     except Exception as e:
@@ -347,12 +368,9 @@ async def analyze_data(request: AnalysisRequest):
 @app.post("/api/chat")
 async def chat_with_agent(request: ChatRequest):
     """Chat with the agent."""
-    if agent is None:
-        raise HTTPException(status_code=503, detail="Agent not initialized")
-    
     try:
-        # Simple response for now
-        response = f"RECEIVED: {request.message}\n\nProcessing your request..."
+        # Simple response for now (demo mode)
+        response = f"RECEIVED: {request.message}\n\nI'm your data analysis assistant. I can help you analyze datasets, build models, and generate insights.\n\nDemo Mode: Full AI features require agent initialization."
         return ChatResponse(response=response, status="success")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -373,6 +391,46 @@ async def list_datasets():
             })
     
     return {"datasets": datasets}
+
+
+# Upload directory
+UPLOAD_DIR = Path(__file__).parent.parent.parent / "data" / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@app.post("/api/upload")
+async def upload_file(file: UploadFile = File(...)):
+    """Upload a dataset file."""
+    try:
+        # Generate unique filename
+        import uuid
+        filename = f"{uuid.uuid4().hex[:8]}_{file.filename}"
+        file_path = UPLOAD_DIR / filename
+        
+        # Save file
+        content = await file.read()
+        with open(file_path, "wb") as f:
+            f.write(content)
+        
+        # Analyze file
+        import pandas as pd
+        df = pd.read_csv(file_path)
+        
+        return {
+            "success": True,
+            "file_path": str(file_path),
+            "filename": file.filename,
+            "session_id": str(uuid.uuid4()),
+            "rows": len(df),
+            "columns": len(df.columns),
+            "missing_values": int(df.isnull().sum().sum()),
+            "duplicates": int(df.duplicated().sum()),
+            "numeric_columns": list(df.select_dtypes(include=['number']).columns),
+            "categorical_columns": list(df.select_dtypes(include=['object', 'category']).columns),
+            "datetime_columns": list(df.select_dtypes(include=['datetime']).columns)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/visualize/{chart_type}")
@@ -400,6 +458,48 @@ async def create_visualization(chart_type: str, data_path: str):
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/visualize")
+async def create_visualization_post(session_id: str = "", viz_type: str = "", column1: str = "", column2: str = ""):
+    """Create a visualization from uploaded data."""
+    try:
+        import pandas as pd
+        from digisf_autods.tools.visualization import RetroVisualizationTools
+        
+        # Find the uploaded file
+        if session_id:
+            upload_file_path = UPLOAD_DIR / f"{session_id}.csv"
+            if upload_file_path.exists():
+                df = pd.read_csv(upload_file_path)
+            else:
+                return {"error": "Session not found", "success": False}
+        else:
+            return {"error": "No session provided", "success": False}
+        
+        viz = RetroVisualizationTools()
+        
+        if viz_type == "histogram":
+            if column1 and column1 in df.columns:
+                result = viz.create_histogram(df, column1)
+                result["success"] = True
+            else:
+                return {"error": "Invalid column", "success": False}
+        elif viz_type == "scatter":
+            if column1 and column2 and column1 in df.columns and column2 in df.columns:
+                result = viz.create_scatter_plot(df, column1, column2)
+                result["success"] = True
+            else:
+                return {"error": "Invalid columns", "success": False}
+        elif viz_type == "correlation":
+            result = viz.create_correlation_heatmap(df)
+            result["success"] = True
+        else:
+            return {"error": f"Unknown visualization type: {viz_type}", "success": False}
+        
+        return result
+    except Exception as e:
+        return {"error": str(e), "success": False}
 
 
 def get_inline_terminal_html():

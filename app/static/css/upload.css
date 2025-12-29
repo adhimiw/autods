@@ -1,280 +1,544 @@
-/* 
- * DigiSF AutoDS - Upload & Dataset Styles
- */
+/* ============================================================================
+   FILE UPLOAD - BLUE THEME
+   ============================================================================ */
 
+/* Upload Container */
 .upload-container {
-    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--spacing-lg);
 }
 
-.upload-zone {
-    border: 2px dashed var(--border);
-    border-radius: 16px;
-    padding: 48px;
+/* Drop Zone / Upload Area */
+.upload-area {
+    border: 2px dashed var(--neutral-300);
+    border-radius: var(--radius-xl);
+    padding: var(--spacing-2xl);
     text-align: center;
-    transition: all var(--transition-fast);
     cursor: pointer;
+    transition: all var(--transition-fast);
+    background: var(--neutral-50);
 }
 
-.upload-zone:hover,
-.upload-zone.drag-over {
-    border-color: var(--primary);
-    background: rgba(99, 102, 241, 0.05);
+.upload-area:hover {
+    border-color: var(--primary-400);
+    background: var(--primary-50);
 }
 
-.upload-zone.drag-over {
+.upload-area.drag-over {
+    border-color: var(--primary-500);
+    background: var(--primary-100);
     transform: scale(1.01);
 }
 
 .upload-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
+    width: 80px;
+    height: 80px;
+    margin: 0 auto var(--spacing-lg);
+    background: linear-gradient(135deg, var(--primary-100), var(--primary-200));
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
 }
 
-.upload-zone h2 {
-    font-size: 20px;
-    margin-bottom: 8px;
+.upload-area:hover .upload-icon {
+    background: linear-gradient(135deg, var(--primary-200), var(--primary-300));
+    transform: scale(1.05);
 }
 
-.upload-zone p {
-    color: var(--text-secondary);
-    margin-bottom: 8px;
+.upload-icon svg {
+    width: 40px;
+    height: 40px;
+    color: var(--primary-600);
 }
 
-.upload-hint {
-    font-size: 12px;
-    color: var(--text-muted);
+.upload-area h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--neutral-800);
+    margin-bottom: var(--spacing-xs);
 }
 
-.upload-zone .btn {
-    margin-top: 16px;
+.upload-area p {
+    font-size: 0.875rem;
+    color: var(--neutral-500);
+}
+
+/* File Input (Hidden) */
+.file-input {
+    display: none;
+}
+
+/* File Info Display */
+.file-info {
+    display: none;
+    background: white;
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-md);
+    animation: slideDown var(--transition-normal);
+}
+
+.file-info.visible {
+    display: block;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.file-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: var(--neutral-50);
+    border-radius: var(--radius-md);
+}
+
+.file-icon {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, var(--primary-100), var(--primary-200));
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-600);
+}
+
+.file-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.file-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.file-name {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--neutral-800);
+    word-break: break-all;
+}
+
+.file-size {
+    font-size: 0.8125rem;
+    color: var(--neutral-500);
+}
+
+/* File Remove Button */
+.file-remove-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--error-light);
+    border: none;
+    border-radius: var(--radius-md);
+    color: var(--error);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.file-remove-btn:hover {
+    background: var(--error);
+    color: white;
+}
+
+.file-remove-btn svg {
+    width: 18px;
+    height: 18px;
 }
 
 /* Upload Progress */
 .upload-progress {
-    background: var(--bg-card);
-    border-radius: 12px;
-    padding: 20px;
+    display: none;
+    background: white;
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
 }
 
-.progress-header {
+.upload-progress.visible {
+    display: block;
+    animation: slideDown var(--transition-normal);
+}
+
+.upload-progress .progress-header {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 12px;
-    font-size: 14px;
+    align-items: center;
+    margin-bottom: var(--spacing-md);
 }
 
-.progress-bar {
+.upload-progress .progress-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--neutral-700);
+}
+
+.upload-progress .progress-value {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--primary-600);
+}
+
+.upload-progress .progress-bar {
     height: 8px;
-    background: var(--bg-dark);
-    border-radius: 4px;
+    background: var(--neutral-200);
+    border-radius: var(--radius-full);
     overflow: hidden;
 }
 
-.progress-fill {
+.upload-progress .progress-fill {
     height: 100%;
-    background: var(--primary);
-    width: 0%;
+    background: linear-gradient(90deg, var(--primary-400), var(--primary-600));
+    border-radius: var(--radius-full);
     transition: width var(--transition-normal);
 }
 
-/* Recent Uploads */
-.recent-uploads h3 {
-    font-size: 16px;
-    margin-bottom: 16px;
-    color: var(--text-secondary);
-}
-
-.upload-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.upload-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    background: var(--bg-card);
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    cursor: pointer;
-    transition: all var(--transition-fast);
-}
-
-.upload-item:hover {
-    border-color: var(--primary);
-}
-
-.upload-item-icon {
-    width: 40px;
-    height: 40px;
-    background: var(--bg-dark);
-    border-radius: 8px;
+/* Upload Button */
+.upload-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
-}
-
-.upload-item-info {
-    flex: 1;
-}
-
-.upload-item-name {
-    font-weight: 500;
-    margin-bottom: 2px;
-}
-
-.upload-item-meta {
-    font-size: 12px;
-    color: var(--text-muted);
-}
-
-.upload-item-actions {
-    display: flex;
-    gap: 8px;
-}
-
-/* Datasets Grid */
-.datasets-container {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-}
-
-.datasets-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.datasets-header h2 {
-    font-size: 20px;
-}
-
-.datasets-filter input {
-    padding: 10px 16px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text-primary);
-    font-size: 14px;
-    width: 280px;
-    outline: none;
-    transition: border-color var(--transition-fast);
-}
-
-.datasets-filter input:focus {
-    border-color: var(--primary);
-}
-
-.datasets-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 16px;
-}
-
-.dataset-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-    transition: all var(--transition-fast);
-    cursor: pointer;
-}
-
-.dataset-card:hover {
-    border-color: var(--primary);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
-}
-
-.dataset-card.selected {
-    border-color: var(--primary);
-    background: rgba(99, 102, 241, 0.1);
-}
-
-.dataset-card.empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 200px;
-    border-style: dashed;
-    color: var(--text-muted);
-    cursor: default;
-}
-
-.dataset-card.empty:hover {
-    transform: none;
-    border-color: var(--border);
-}
-
-.dataset-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 12px;
-}
-
-.dataset-icon {
-    width: 48px;
-    height: 48px;
-    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-}
-
-.dataset-menu {
-    background: none;
+    gap: var(--spacing-sm);
+    width: 100%;
+    padding: var(--spacing-md) var(--spacing-xl);
+    background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
     border: none;
-    color: var(--text-muted);
+    border-radius: var(--radius-lg);
+    font-family: var(--font-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    color: white;
     cursor: pointer;
-    padding: 4px;
-    font-size: 18px;
+    transition: all var(--transition-fast);
 }
 
-.dataset-name {
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 4px;
+.upload-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
 }
 
-.dataset-meta {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-bottom: 16px;
+.upload-btn:active:not(:disabled) {
+    transform: translateY(0);
 }
 
-.dataset-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+.upload-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: var(--neutral-300);
 }
 
-.dataset-stat {
-    background: var(--bg-dark);
-    padding: 8px;
-    border-radius: 6px;
-    text-align: center;
+.upload-btn svg {
+    width: 20px;
+    height: 20px;
 }
 
-.dataset-stat-value {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--primary);
+/* Upload Status */
+.upload-status {
+    display: none;
+    padding: var(--spacing-md);
+    background: var(--neutral-50);
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-md);
+    font-size: 0.875rem;
 }
 
-.dataset-stat-label {
-    font-size: 10px;
-    color: var(--text-muted);
+.upload-status.visible {
+    display: block;
+}
+
+.upload-status-label {
+    font-size: 0.75rem;
+    color: var(--neutral-500);
     text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: var(--spacing-xs);
+}
+
+.upload-status-value {
+    font-weight: 500;
+    color: var(--neutral-800);
+}
+
+/* File Preview */
+.file-preview {
+    display: none;
+    background: white;
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.file-preview.visible {
+    display: block;
+    animation: slideDown var(--transition-normal);
+}
+
+.preview-card {
+    padding: var(--spacing-lg);
+}
+
+.preview-card h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--neutral-800);
+    margin-bottom: var(--spacing-lg);
+    padding-bottom: var(--spacing-md);
+    border-bottom: 1px solid var(--neutral-200);
+}
+
+/* Preview Stats Grid */
+.preview-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.stat-item {
+    text-align: center;
+    padding: var(--spacing-md);
+    background: var(--neutral-50);
+    border-radius: var(--radius-md);
+}
+
+.stat-label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--neutral-500);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: var(--spacing-xs);
+}
+
+.stat-value {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary-600);
+}
+
+/* Column List */
+.column-list {
+    margin-top: var(--spacing-lg);
+}
+
+.column-list h5 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--neutral-700);
+    margin-bottom: var(--spacing-md);
+}
+
+.column-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+.column-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-md);
+    background: var(--primary-100);
+    border: 1px solid var(--primary-200);
+    border-radius: var(--radius-full);
+    font-size: 0.8125rem;
+    color: var(--primary-700);
+}
+
+.column-tag.numeric {
+    background: var(--success-light);
+    border-color: rgba(16, 185, 129, 0.3);
+    color: #047857;
+}
+
+.column-tag.categorical {
+    background: var(--warning-light);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #b45309;
+}
+
+.column-tag.datetime {
+    background: var(--info-light);
+    border-color: rgba(59, 130, 246, 0.3);
+    color: var(--primary-700);
+}
+
+/* Supported Formats Info */
+.supported-formats {
+    display: flex;
+    justify-content: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: var(--neutral-50);
+    border-radius: var(--radius-md);
+}
+
+.supported-formats span {
+    font-size: 0.75rem;
+    color: var(--neutral-500);
+}
+
+/* Loading Spinner */
+.loading-spinner {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spinnerRotate 0.8s linear infinite;
+}
+
+@keyframes spinnerRotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Upload Complete Animation */
+.upload-complete {
+    text-align: center;
+    padding: var(--spacing-xl);
+}
+
+.upload-complete-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto var(--spacing-lg);
+    background: var(--success-light);
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    color: var(--success);
+    animation: successBounce 0.5s ease;
+}
+
+@keyframes successBounce {
+    0% {
+        transform: scale(0);
+    }
+    50% {
+        transform: scale(1.2);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.upload-complete-text {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--success);
+    margin-bottom: var(--spacing-sm);
+}
+
+.upload-complete-details {
+    font-size: 0.875rem;
+    color: var(--neutral-500);
+}
+
+/* Drag Over Animation */
+.upload-area.drag-over .upload-icon {
+    animation: iconPulse 0.5s ease-in-out infinite;
+}
+
+@keyframes iconPulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+}
+
+/* Responsive Upload */
+@media (max-width: 768px) {
+    .upload-area {
+        padding: var(--spacing-xl);
+    }
+    
+    .upload-icon {
+        width: 60px;
+        height: 60px;
+    }
+    
+    .upload-icon svg {
+        width: 30px;
+        height: 30px;
+    }
+    
+    .preview-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .column-tags {
+        justify-content: center;
+    }
+}
+
+/* Upload Button States */
+.upload-btn.uploading {
+    background: linear-gradient(135deg, var(--primary-400), var(--primary-500));
+}
+
+.upload-btn.success {
+    background: linear-gradient(135deg, var(--success), #059669);
+}
+
+.upload-btn.error {
+    background: linear-gradient(135deg, var(--error), #dc2626);
+}
+
+/* Progress Percentage Animation */
+.upload-progress .progress-fill {
+    position: relative;
+    overflow: hidden;
+}
+
+.upload-progress .progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.2),
+        transparent
+    );
+    animation: progressShimmer 1s ease-in-out infinite;
+}
+
+@keyframes progressShimmer {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
 }
