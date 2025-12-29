@@ -57,6 +57,11 @@ mcp:
       enabled: false
     - name: "vscode"
       enabled: false
+    - name: "word-document-server"
+      enabled: true
+      command: "uvx"
+      args: ["--from", "office-word-mcp-server", "word_mcp_server"]
+      description: "Word Document MCP Server - Read, write, and manipulate Microsoft Word documents"
 
 # Data Paths
 data:
