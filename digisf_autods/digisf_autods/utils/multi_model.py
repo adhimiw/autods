@@ -211,6 +211,7 @@ class MultiModelManager:
         model_id: Optional[str] = None,
         temperature: Optional[float] = None,
         max_tokens: Optional[int] = None,
+        _tried_models: Optional[set] = None,
         **kwargs
     ) -> Dict[str, Any]:
         """
@@ -222,11 +223,16 @@ class MultiModelManager:
             model_id: Specific model to use (overrides auto-selection)
             temperature: Generation temperature
             max_tokens: Maximum tokens to generate
+            _tried_models: Internal tracking of models already tried (for recursion prevention)
             **kwargs: Additional parameters
         
         Returns:
             Dictionary with response and metadata
         """
+        # Initialize tried models set for recursion tracking
+        if _tried_models is None:
+            _tried_models = set()
+        
         # Select model
         if model_id is None:
             strategy = self.settings.get('llm', {}).get('multi_model', {}).get('routing_strategy', 'auto')
@@ -286,21 +292,27 @@ class MultiModelManager:
         except Exception as e:
             logger.error(f"Generation failed with {model_id}: {e}")
             
-            # Try fallback model if primary fails
-            if len(self.clients) > 1:
-                fallback = [mid for mid in self.clients.keys() if mid != model_id]
-                if fallback:
-                    logger.info(f"Trying fallback model: {fallback[0]}")
-                    return self.generate(
-                        prompt, task_type, model_id=fallback[0],
-                        temperature=temperature, max_tokens=max_tokens, **kwargs
-                    )
+            # Track this model as tried
+            _tried_models.add(model_id)
             
+            # Try fallback model if available and not yet tried
+            available_models = [mid for mid in self.clients.keys() if mid not in _tried_models]
+            
+            if available_models:
+                fallback = available_models[0]
+                logger.info(f"Trying fallback model: {fallback}")
+                return self.generate(
+                    prompt, task_type, model_id=fallback,
+                    temperature=temperature, max_tokens=max_tokens,
+                    _tried_models=_tried_models, **kwargs
+                )
+            
+            # All models have been tried and failed
             return {
                 "status": "error",
                 "error": str(e),
                 "model": model_id,
-                "message": "Generation failed"
+                "message": f"Generation failed after trying models: {', '.join(_tried_models)}"
             }
     
     def generate_structured(
