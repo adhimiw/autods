@@ -1,0 +1,519 @@
+/* ============================================================================
+   VISUALIZATION - BLUE THEME
+   ============================================================================ */
+
+/* Visualization Controls */
+.viz-controls {
+    display: flex;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.viz-select {
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: var(--neutral-50);
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-md);
+    font-family: var(--font-primary);
+    font-size: 0.875rem;
+    color: var(--neutral-700);
+    cursor: pointer;
+    outline: none;
+    transition: all var(--transition-fast);
+    min-width: 150px;
+}
+
+.viz-select:hover {
+    border-color: var(--primary-300);
+}
+
+.viz-select:focus {
+    border-color: var(--primary-500);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Visualization Container */
+.viz-container {
+    background: var(--neutral-50);
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-lg);
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--spacing-lg);
+    overflow: hidden;
+}
+
+/* Visualization Placeholder */
+.viz-placeholder {
+    text-align: center;
+    padding: var(--spacing-2xl);
+    color: var(--neutral-400);
+}
+
+.placeholder-icon {
+    width: 100px;
+    height: 100px;
+    margin: 0 auto var(--spacing-lg);
+    background: var(--neutral-100);
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.placeholder-icon svg {
+    width: 50px;
+    height: 50px;
+    color: var(--neutral-300);
+}
+
+.viz-placeholder h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--neutral-600);
+    margin-bottom: var(--spacing-sm);
+}
+
+.viz-placeholder p {
+    font-size: 0.875rem;
+    max-width: 300px;
+    margin: 0 auto;
+}
+
+/* Visualization Chart */
+.viz-chart {
+    width: 100%;
+    padding: var(--spacing-lg);
+    display: none;
+}
+
+.viz-chart.visible {
+    display: block;
+    animation: fadeIn var(--transition-normal);
+}
+
+#viz-canvas {
+    width: 100% !important;
+    max-height: 500px;
+}
+
+/* Visualization Actions */
+.viz-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing-md);
+}
+
+/* Saved Visualizations Grid */
+.saved-viz-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--spacing-lg);
+    padding: var(--spacing-md);
+}
+
+.saved-viz-item {
+    background: var(--neutral-50);
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.saved-viz-item:hover {
+    border-color: var(--primary-300);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.saved-viz-thumbnail {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    background: var(--neutral-100);
+}
+
+.saved-viz-info {
+    padding: var(--spacing-md);
+}
+
+.saved-viz-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--neutral-800);
+    margin-bottom: var(--spacing-xs);
+}
+
+.saved-viz-meta {
+    font-size: 0.75rem;
+    color: var(--neutral-500);
+}
+
+/* Visualization Type Buttons */
+.viz-type-buttons {
+    display: flex;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+    margin-bottom: var(--spacing-lg);
+}
+
+.viz-type-btn {
+    padding: var(--spacing-sm) var(--spacing-lg);
+    background: var(--neutral-100);
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-md);
+    font-family: var(--font-primary);
+    font-size: 0.8125rem;
+    color: var(--neutral-700);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.viz-type-btn:hover {
+    background: var(--primary-100);
+    border-color: var(--primary-300);
+    color: var(--primary-700);
+}
+
+.viz-type-btn.active {
+    background: var(--primary-500);
+    border-color: var(--primary-500);
+    color: white;
+}
+
+.viz-type-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Column Selection */
+.column-selection {
+    display: flex;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+    flex-wrap: wrap;
+}
+
+.column-group {
+    flex: 1;
+    min-width: 150px;
+}
+
+.column-group label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--neutral-600);
+    margin-bottom: var(--spacing-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Color Theme Selection */
+.color-theme-select {
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: var(--neutral-50);
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-md);
+    font-family: var(--font-primary);
+    font-size: 0.875rem;
+    color: var(--neutral-700);
+    cursor: pointer;
+    outline: none;
+}
+
+/* Chart Options */
+.chart-options {
+    display: flex;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-md);
+    background: var(--neutral-50);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.chart-option {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.chart-option label {
+    font-size: 0.8125rem;
+    color: var(--neutral-700);
+    cursor: pointer;
+}
+
+.chart-option input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary-500);
+}
+
+/* Data Table Toggle */
+.data-table-toggle {
+    display: flex;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-lg);
+}
+
+.data-table-btn {
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: transparent;
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-md);
+    font-family: var(--font-primary);
+    font-size: 0.8125rem;
+    color: var(--neutral-600);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.data-table-btn:hover {
+    background: var(--neutral-100);
+}
+
+.data-table-btn.active {
+    background: var(--primary-500);
+    border-color: var(--primary-500);
+    color: white;
+}
+
+/* Data Table */
+.data-table-container {
+    display: none;
+    overflow-x: auto;
+    margin-top: var(--spacing-lg);
+}
+
+.data-table-container.visible {
+    display: block;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+}
+
+.data-table th,
+.data-table td {
+    padding: var(--spacing-sm) var(--spacing-md);
+    text-align: left;
+    border-bottom: 1px solid var(--neutral-200);
+}
+
+.data-table th {
+    background: var(--neutral-100);
+    font-weight: 600;
+    color: var(--neutral-700);
+    position: sticky;
+    top: 0;
+}
+
+.data-table tr:hover td {
+    background: var(--neutral-50);
+}
+
+.data-table .numeric {
+    font-family: var(--font-mono);
+    text-align: right;
+}
+
+/* Export Options */
+.export-options {
+    display: flex;
+    gap: var(--spacing-sm);
+    margin-top: var(--spacing-lg);
+    padding-top: var(--spacing-lg);
+    border-top: 1px solid var(--neutral-200);
+}
+
+.export-btn {
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: var(--neutral-100);
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-md);
+    font-family: var(--font-primary);
+    font-size: 0.8125rem;
+    color: var(--neutral-700);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.export-btn:hover {
+    background: var(--primary-100);
+    border-color: var(--primary-300);
+    color: var(--primary-700);
+}
+
+.export-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Legend */
+.viz-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: var(--neutral-50);
+    border-radius: var(--radius-md);
+    margin-top: var(--spacing-md);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 0.8125rem;
+    color: var(--neutral-700);
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+/* Tooltip */
+.chart-tooltip {
+    position: absolute;
+    background: var(--neutral-800);
+    color: white;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-md);
+    font-size: 0.8125rem;
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+}
+
+.chart-tooltip.visible {
+    opacity: 1;
+}
+
+/* Responsive Visualization */
+@media (max-width: 768px) {
+    .viz-container {
+        min-height: 300px;
+    }
+    
+    .viz-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .viz-select {
+        width: 100%;
+    }
+    
+    .column-selection {
+        flex-direction: column;
+    }
+    
+    .chart-options {
+        flex-direction: column;
+        gap: var(--spacing-sm);
+    }
+    
+    .saved-viz-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .export-options {
+        flex-wrap: wrap;
+    }
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: var(--spacing-2xl);
+    color: var(--neutral-400);
+}
+
+.empty-state svg {
+    width: 60px;
+    height: 60px;
+    margin-bottom: var(--spacing-md);
+    color: var(--neutral-300);
+}
+
+.empty-state p {
+    font-size: 0.875rem;
+}
+
+/* Loading State */
+.viz-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-2xl);
+    color: var(--neutral-500);
+}
+
+.viz-loading .loading-spinner {
+    width: 40px;
+    height: 40px;
+    border-color: var(--neutral-200);
+    border-top-color: var(--primary-500);
+    margin-bottom: var(--spacing-md);
+}
+
+/* Error State */
+.viz-error {
+    text-align: center;
+    padding: var(--spacing-xl);
+    color: var(--error);
+}
+
+.viz-error svg {
+    width: 48px;
+    height: 48px;
+    margin-bottom: var(--spacing-md);
+}
+
+.viz-error p {
+    font-size: 0.875rem;
+}
+
+/* Animation for chart appearance */
+@keyframes chartAppear {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.viz-chart.visible {
+    animation: chartAppear var(--transition-normal);
+}
+
+/* Interactive chart elements */
+.viz-chart canvas {
+    cursor: crosshair;
+}
+
+/* Hover effects on chart elements */
+.viz-chart canvas:hover {
+    outline: 2px solid var(--primary-300);
+    outline-offset: 2px;
+}
