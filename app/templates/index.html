@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Science Analysis Platform</title>
+    <base href="/">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="static/css/main.css">
+    <link rel="stylesheet" href="static/css/chat.css">
+    <link rel="stylesheet" href="static/css/upload.css">
+    <link rel="stylesheet" href="static/css/viz.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <div class="logo-text">
+                        <h1>AutoDS Platform</h1>
+                        <p class="subtitle">Intelligent Data Science Analysis</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="header-btn" id="new-analysis-btn" title="Start New Analysis">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span>New Analysis</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Navigation -->
+        <nav class="main-nav">
+            <button class="nav-tab active" data-tab="upload">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <span>Upload</span>
+            </button>
+            <button class="nav-tab" data-tab="analysis">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 20V10"/>
+                    <path d="M12 20V4"/>
+                    <path d="M6 20v-6"/>
+                </svg>
+                <span>Analysis</span>
+            </button>
+            <button class="nav-tab" data-tab="chat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                <span>Chat</span>
+            </button>
+            <button class="nav-tab" data-tab="visualization">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                </svg>
+                <span>Visualization</span>
+            </button>
+        </nav>
+
+        <!-- Tab Content Container -->
+        <main class="tab-content">
+            <!-- Upload Section -->
+            <section id="upload-section" class="tab-pane active">
+                <div class="section-card">
+                    <div class="section-header">
+                        <h2>Upload Your Dataset</h2>
+                        <p>Supported formats: CSV, Excel, JSON, Parquet</p>
+                    </div>
+                    
+                    <div class="upload-container" id="drop-zone">
+                        <div class="upload-area" id="upload-area">
+                            <div class="upload-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="17 8 12 3 7 8"/>
+                                    <line x1="12" y1="3" x2="12" y2="15"/>
+                                </svg>
+                            </div>
+                            <h3>Drop files here</h3>
+                            <p>or click to browse</p>
+                            <input type="file" id="file-input" class="file-input" accept=".csv,.xlsx,.xls,.json,.parquet">
+                        </div>
+                        
+                        <div class="file-info" id="file-info">
+                            <div class="file-item">
+                                <div class="file-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                        <polyline points="14 2 14 8 20 8"/>
+                                    </svg>
+                                </div>
+                                <div class="file-details">
+                                    <span class="file-name" id="file-name"></span>
+                                    <span class="file-size" id="file-size"></span>
+                                </div>
+                                <button class="file-remove-btn" id="file-remove-btn">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="18" y1="6" x2="6" y2="18"/>
+                                        <line x1="6" y1="6" x2="18" y2="18"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="upload-progress" id="upload-progress">
+                            <div class="progress-header">
+                                <span class="progress-label">Uploading...</span>
+                                <span class="progress-value" id="upload-percent">0%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="upload-progress-bar"></div>
+                            </div>
+                        </div>
+                        
+                        <button class="upload-btn" id="upload-btn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            Upload Dataset
+                        </button>
+                        
+                        <div class="file-preview" id="file-preview">
+                            <div class="preview-card">
+                                <h4>Dataset Preview</h4>
+                                <div class="preview-stats">
+                                    <div class="stat-item">
+                                        <span class="stat-label">Rows</span>
+                                        <span class="stat-value" id="preview-rows">-</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Columns</span>
+                                        <span class="stat-value" id="preview-cols">-</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Missing</span>
+                                        <span class="stat-value" id="preview-missing">-</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Duplicates</span>
+                                        <span class="stat-value" id="preview-dupes">-</span>
+                                    </div>
+                                </div>
+                                <div class="column-list" id="column-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analysis Section -->
+            <section id="analysis-section" class="tab-pane">
+                <div class="section-card">
+                    <div class="section-header">
+                        <h2>Analysis Progress</h2>
+                        <span class="status-badge status-idle" id="analysis-status">Idle</span>
+                    </div>
+                    
+                    <div class="progress-container">
+                        <div class="progress-header">
+                            <span class="progress-label">Overall Progress</span>
+                            <span class="progress-value" id="progress-text">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-bar"></div>
+                        </div>
+                        <p class="progress-message" id="progress-message">Upload a dataset to begin analysis</p>
+                    </div>
+                    
+                    <div class="analysis-grid">
+                        <div class="analysis-card" id="eda-card">
+                            <div class="card-header">
+                                <h3>Exploratory Data Analysis</h3>
+                                <span class="card-status status-pending">Pending</span>
+                            </div>
+                            <div class="card-content">
+                                <p>Statistical summary and data quality assessment</p>
+                            </div>
+                        </div>
+                        
+                        <div class="analysis-card" id="correlation-card">
+                            <div class="card-header">
+                                <h3>Correlation Analysis</h3>
+                                <span class="card-status status-pending">Pending</span>
+                            </div>
+                            <div class="card-content">
+                                <p>Feature relationships and dependencies</p>
+                            </div>
+                        </div>
+                        
+                        <div class="analysis-card" id="ml-card">
+                            <div class="card-header">
+                                <h3>Machine Learning Models</h3>
+                                <span class="card-status status-pending">Pending</span>
+                            </div>
+                            <div class="card-content">
+                                <p>AutoML model training and evaluation</p>
+                            </div>
+                        </div>
+                        
+                        <div class="analysis-card" id="dl-card">
+                            <div class="card-header">
+                                <h3>Deep Learning Models</h3>
+                                <span class="card-status status-pending">Pending</span>
+                            </div>
+                            <div class="card-content">
+                                <p>Neural network architectures</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="log-console">
+                        <div class="log-header">
+                            <h4>Analysis Log</h4>
+                            <button class="log-clear-btn" id="clear-log-btn">Clear</button>
+                        </div>
+                        <div class="log-entries" id="analysis-logs">
+                            <div class="log-entry">
+                                <span class="log-time">--:--:--</span>
+                                <span class="log-level info">[INFO]</span>
+                                <span class="log-message">Ready for analysis</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="analysis-actions">
+                        <button class="action-btn secondary" id="abort-btn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="6" y="6" width="12" height="12"/>
+                            </svg>
+                            Abort
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Results Container -->
+                <div class="results-container" id="results-container">
+                    <div class="section-card" id="eda-results" style="display: none;">
+                        <div class="section-header">
+                            <h3>Exploratory Data Analysis Results</h3>
+                        </div>
+                        <div class="result-content"></div>
+                    </div>
+                    
+                    <div class="section-card" id="correlation-results" style="display: none;">
+                        <div class="section-header">
+                            <h3>Correlation Analysis Results</h3>
+                        </div>
+                        <div class="result-content"></div>
+                    </div>
+                    
+                    <div class="section-card" id="ml-results" style="display: none;">
+                        <div class="section-header">
+                            <h3>Machine Learning Results</h3>
+                        </div>
+                        <div class="result-content"></div>
+                    </div>
+                    
+                    <div class="section-card" id="dl-results" style="display: none;">
+                        <div class="section-header">
+                            <h3>Deep Learning Results</h3>
+                        </div>
+                        <div class="result-content"></div>
+                    </div>
+                    
+                    <div class="section-card" id="analysis-summary" style="display: none;">
+                        <div class="section-header">
+                            <h3>Analysis Summary</h3>
+                        </div>
+                        <div class="summary-content"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chat Section -->
+            <section id="chat-section" class="tab-pane">
+                <div class="section-card">
+                    <div class="chat-container">
+                        <div class="chat-header">
+                            <div class="chat-title">
+                                <div class="chat-avatar">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm0 14.2a7.2 7.2 0 0 1-6-3.2c.03-2 4-3.1 6-3.1s5.97 1.1 6 3.1a7.2 7.2 0 0 1-6 3.2z"/>
+                                    </svg>
+                                </div>
+                                <div class="chat-info">
+                                    <h3>Data Analysis Assistant</h3>
+                                    <span class="chat-status">
+                                        <span class="status-dot"></span>
+                                        Online
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="chat-actions">
+                                <button class="chat-action-btn" id="export-chat-btn" title="Export Chat">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                        <polyline points="7 10 12 15 17 10"/>
+                                        <line x1="12" y1="15" x2="12" y2="3"/>
+                                    </svg>
+                                </button>
+                                <button class="chat-action-btn" id="clear-chat-btn" title="Clear Chat">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="3 6 5 6 21 6"/>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="chat-messages" id="chat-container">
+                            <div class="chat-welcome">
+                                <div class="welcome-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                    </svg>
+                                </div>
+                                <h4>Welcome to AutoDS Assistant</h4>
+                                <p>Upload a dataset and ask me questions about your data, analysis results, or data science concepts.</p>
+                                <div class="quick-actions">
+                                    <button class="quick-action" data-prompt="What insights can you provide about my dataset?">What insights about my data?</button>
+                                    <button class="quick-action" data-prompt="Explain the machine learning models that were trained">Explain ML models</button>
+                                    <button class="quick-action" data-prompt="What are the key correlations in my data?">Key correlations</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="chat-input-container">
+                            <div class="chat-quick-actions" id="quick-actions">
+                                <button class="quick-action-btn" data-action="eda">EDA</button>
+                                <button class="quick-action-btn" data-action="correlation">Correlation</button>
+                                <button class="quick-action-btn" data-action="ml">ML Models</button>
+                                <button class="quick-action-btn" data-action="dl">Deep Learning</button>
+                            </div>
+                            <div class="input-wrapper">
+                                <textarea class="chat-input" id="chat-input" placeholder="Ask about your data..." rows="1"></textarea>
+                                <button class="chat-send-btn" id="send-btn">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="22" y1="2" x2="11" y2="13"/>
+                                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Visualization Section -->
+            <section id="visualization-section" class="tab-pane">
+                <div class="section-card">
+                    <div class="section-header">
+                        <h2>Data Visualization</h2>
+                        <div class="viz-controls">
+                            <select id="viz-type" class="viz-select">
+                                <option value="histogram">Histogram</option>
+                                <option value="scatter">Scatter Plot</option>
+                                <option value="correlation">Correlation Heatmap</option>
+                                <option value="boxplot">Box Plot</option>
+                                <option value="bar">Bar Chart</option>
+                            </select>
+                            <select id="viz-column" class="viz-select">
+                                <option value="">Select Column</option>
+                            </select>
+                            <select id="viz-column2" class="viz-select" style="display: none;">
+                                <option value="">Select Second Column</option>
+                            </select>
+                            <button class="action-btn primary" id="generate-viz-btn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="5 3 19 12 5 21 5 3"/>
+                                </svg>
+                                Generate
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="viz-container" id="viz-container">
+                        <div class="viz-placeholder" id="viz-placeholder">
+                            <div class="placeholder-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                                    <polyline points="21 15 16 10 5 21"/>
+                                </svg>
+                            </div>
+                            <h3>No Visualization Generated</h3>
+                            <p>Upload a dataset and select visualization options to generate charts</p>
+                        </div>
+                        <div class="viz-chart" id="viz-chart" style="display: none;">
+                            <canvas id="viz-canvas"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="viz-actions">
+                        <button class="action-btn secondary" id="download-viz-btn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            Download Chart
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Saved Visualizations -->
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3>Saved Visualizations</h3>
+                    </div>
+                    <div class="saved-viz-grid" id="saved-viz-grid">
+                        <div class="empty-state">
+                            <p>No saved visualizations yet</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Notification Container -->
+        <div class="notification-container" id="notification-container"></div>
+    </div>
+
+    <!-- Load Chart.js locally -->
+    <script src="static/js/chart.min.js"></script>
+    <script src="static/js/main.js"></script>
+</body>
+</html>
