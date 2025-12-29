@@ -113,13 +113,57 @@ class PlannerAgent:
         logger.info(f"PlannerAgent initialized with model: {model_id}")
 
     def _initialize_model(self, model_id: str) -> LiteLLMModel:
-        """Initialize the LLM model for planning."""
+        """Initialize the LLM model for planning using Baseten API with OpenAI client."""
+        import os
+        from dotenv import load_dotenv
+        from openai import OpenAI
+
+        load_dotenv()
+
+        # Get Baseten configuration
+        llm_config = self.settings.get('llm', {})
+        base_url = llm_config.get('base_url', 'https://inference.baseten.co/v1')
+        api_key = os.getenv('OPENAI_API_KEY')
+
         try:
-            model = LiteLLMModel(model_id=model_id)
-            return model
+            # Create OpenAI client configured for Baseten
+            client = OpenAI(
+                api_key=api_key,
+                base_url=base_url
+            )
+
+            # Create a wrapper that behaves like LiteLLMModel
+            class BasetenModel:
+                def __init__(self, client, model_id):
+                    self.client = client
+                    self.model_id = model_id
+
+                def __call__(self, messages, **kwargs):
+                    # Convert messages to OpenAI format
+                    response = self.client.chat.completions.create(
+                        model=self.model_id,
+                        messages=messages,
+                        temperature=kwargs.get('temperature', 0.1),
+                        max_tokens=kwargs.get('max_tokens', 4000)
+                    )
+
+                    class ResponseWrapper:
+                        def __init__(self, raw_response):
+                            self.raw = raw_response
+                            # Extract content from the response
+                            if raw_response.choices and len(raw_response.choices) > 0:
+                                self.content = raw_response.choices[0].message.content
+                            else:
+                                self.content = ""
+
+                    return ResponseWrapper(response)
+
+            logger.info(f"Successfully initialized Baseten model: {model_id}")
+            return BasetenModel(client, model_id)
+
         except Exception as e:
-            logger.warning(f"Failed to initialize model {model_id}: {e}")
-            logger.info("Using mock model for development")
+            logger.warning(f"Failed to initialize Baseten model {model_id}: {e}")
+            logger.info("Falling back to mock model")
             return self._create_mock_model()
 
     def _create_mock_model(self):
@@ -257,15 +301,49 @@ Return ONLY the JSON object, no additional text.
             response = self.model(messages)
             response_content = response.content
 
-            # Parse the JSON response
+            # Parse the JSON response with robust extraction
             if isinstance(response_content, str):
-                # Try to extract JSON from string if wrapped in markdown
-                if "```json" in response_content:
-                    response_content = response_content.split("```json")[1].split("```")[0]
-                elif "```" in response_content:
-                    response_content = response_content.split("```")[1].split("```")[0]
+                # Try multiple extraction strategies for Qwen/Codestral models
+                extracted_json = None
 
-                plan_data = json.loads(response_content)
+                # Strategy 1: Extract from markdown code blocks
+                if "```json" in response_content:
+                    extracted_json = response_content.split("```json")[1].split("```")[0].strip()
+                elif "```" in response_content:
+                    extracted_json = response_content.split("```")[1].split("```")[0].strip()
+
+                # Strategy 2: Find first { and last } for JSON object
+                if extracted_json is None:
+                    first_brace = response_content.find('{')
+                    last_brace = response_content.rfind('}')
+                    if first_brace != -1 and last_brace != -1 and last_brace > first_brace:
+                        extracted_json = response_content[first_brace:last_brace + 1]
+
+                # Strategy 3: Use the raw string if it looks like JSON
+                if extracted_json is None:
+                    extracted_json = response_content.strip()
+
+                try:
+                    plan_data = json.loads(extracted_json)
+                except json.JSONDecodeError:
+                    # If still failing, try to fix common issues
+                    # Remove trailing text after the JSON
+                    lines = extracted_json.split('\n')
+                    json_lines = []
+                    in_json = False
+                    brace_count = 0
+
+                    for line in lines:
+                        if '{' in line or '}' in line or in_json:
+                            in_json = True
+                            json_lines.append(line)
+                            brace_count += line.count('{') - line.count('}')
+                            if brace_count <= 0 and '{' in line:
+                                break
+
+                    fixed_json = '\n'.join(json_lines)
+                    plan_data = json.loads(fixed_json)
+
             else:
                 plan_data = response_content
 
