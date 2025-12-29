@@ -3,12 +3,35 @@
 
 # LLM Configuration
 llm:
-  provider: "baseten"  # Using Baseten API
+  # Multi-Model Configuration
+  multi_model:
+    enabled: true
+    routing_strategy: "auto"  # "auto", "round_robin", "specific"
+    default_model: "qwen"
+    models:
+      qwen:
+        name: "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+        provider: "baseten"
+        base_url: "https://inference.baseten.co/v1"
+        api_key_env: "OPENAI_API_KEY"
+        strengths: ["coding", "analysis", "reasoning"]
+        context_length: 32000
+        
+      mistral:
+        name: "mistral-large-latest"
+        provider: "mistral"
+        base_url: "https://api.mistral.ai/v1"
+        api_key_env: "MISTRAL_API_KEY"
+        strengths: ["reasoning", "math", "general"]
+        context_length: 32000
+  
+  # Default single model config (for backward compatibility)
+  provider: "baseten"
   base_url: "https://inference.baseten.co/v1"
   model: "Qwen/Qwen3-Coder-480B-A35B-Instruct"
   temperature: 0.1
   max_tokens: 4000
-  api_key_env: "OPENAI_API_KEY"  # Environment variable name for API key
+  api_key_env: "OPENAI_API_KEY"
 
 # Agent Configuration
 agent:
