@@ -9,6 +9,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import CodeBlock from './CodeBlock';
+import VizDisplay from './VizDisplay';
 import './ChatInterface.css';
 
 const API_BASE = 'http://localhost:8000';
@@ -170,6 +171,13 @@ function ChatInterface({ sessionId, apiKey, onTokenUpdate }) {
               </div>
 
               <div className="message-content">
+                {message.metadata?.visualization && (
+                  <VizDisplay
+                    imageData={message.metadata.visualization.data}
+                    description={message.metadata.visualization.description}
+                  />
+                )}
+                
                 {message.metadata?.code && (
                   <CodeBlock
                     code={message.metadata.code}

@@ -10,6 +10,9 @@ Author: DIGISF'26 Proof of Concept
 import json
 import uuid
 import os
+import subprocess
+import base64
+import io
 import pandas as pd
 import numpy as np
 from pathlib import Path
@@ -26,6 +29,8 @@ STORAGE_DIR = Path(__file__).resolve().parent.parent / 'storage' / 'uploads'
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 CHROMA_DIR = Path(__file__).resolve().parent.parent / 'chroma_db'
 CHROMA_DIR.mkdir(parents=True, exist_ok=True)
+VIZ_DIR = Path(__file__).resolve().parent.parent / 'storage' / 'visualizations'
+VIZ_DIR.mkdir(parents=True, exist_ok=True)
 
 
 class SessionManager:
@@ -200,6 +205,426 @@ def analyze_csv_data(file_path):
         }
 
 
+def generate_visualization(csv_path, message, session_id):
+    """
+    Generate a visualization based on user request and return the image.
+    
+    Args:
+        csv_path: Path to the CSV file
+        message: User's message describing what to visualize
+        session_id: Session ID for tracking
+        
+    Returns:
+        dict: Contains image data (base64), filename, and any error
+    """
+    try:
+        # Load the data
+        df = pd.read_csv(csv_path)
+        data_columns = list(df.columns)
+        numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+        categorical_cols = df.select_dtypes(include=['object']).columns.tolist()
+        
+        # Determine what type of visualization to create based on the message
+        message_lower = message.lower()
+        
+        # Generate Python code for visualization
+        viz_code = _create_viz_code(df, message_lower, numeric_cols, categorical_cols, csv_path)
+        
+        # Execute the visualization code
+        result = _execute_viz_code(viz_code)
+        
+        if result['status'] == 'success':
+            # Generate unique filename
+            viz_id = str(uuid.uuid4())
+            filename = f"{viz_id}_viz.png"
+            filepath = VIZ_DIR / filename
+            
+            # Decode and save the image
+            image_data = base64.b64decode(result['image_base64'])
+            with open(filepath, 'wb') as f:
+                f.write(image_data)
+            
+            return {
+                'status': 'success',
+                'image_filename': filename,
+                'image_base64': result['image_base64'],
+                'description': result.get('description', 'Visualization generated successfully')
+            }
+        else:
+            return {
+                'status': 'error',
+                'message': result.get('message', 'Failed to generate visualization')
+            }
+            
+    except Exception as e:
+        logger.error(f"Visualization generation error: {e}")
+        return {
+            'status': 'error',
+            'message': str(e)
+        }
+
+
+def _create_viz_code(df, message_lower, numeric_cols, categorical_cols, csv_path):
+    """Create Python visualization code based on the user's request."""
+    
+    # Get the CSV filename for the code - use the actual path
+    csv_filename = csv_path
+    
+    # Determine visualization type
+    if 'distribution' in message_lower or 'histogram' in message_lower:
+        return f'''
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import io
+import base64
+
+df = pd.read_csv('{csv_filename}')
+
+numeric_cols = {numeric_cols}
+categorical_cols = {categorical_cols}
+
+fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+plt.suptitle('Distribution Analysis of Your Data', fontsize=14, fontweight='bold')
+
+# 1. Histogram of first numeric column
+if len(numeric_cols) > 0:
+    col = numeric_cols[0]
+    sns.histplot(df[col], kde=True, ax=axes[0, 0], color='steelblue')
+    axes[0, 0].set_title(f'Distribution of {{col}}')
+    axes[0, 0].set_xlabel(col)
+    axes[0, 0].set_ylabel('Frequency')
+
+# 2. Box plot for numeric columns
+if len(numeric_cols) >= 2:
+    df[numeric_cols[:3]].boxplot(ax=axes[0, 1])
+    axes[0, 1].set_title('Box Plot (First 3 Numeric Columns)')
+    axes[0, 1].set_ylabel('Value')
+
+# 3. Count plot for categorical columns
+if len(categorical_cols) > 0:
+    col = categorical_cols[0]
+    value_counts = df[col].value_counts().head(10)
+    axes[1, 0].bar(value_counts.index, value_counts.values, color='coral')
+    axes[1, 0].set_title(f'{{col}} Distribution (Top 10)')
+    axes[1, 0].tick_params(axis='x', rotation=45)
+
+# 4. Correlation heatmap
+if len(numeric_cols) >= 2:
+    corr = df[numeric_cols].corr()
+    sns.heatmap(corr, annot=True, cmap='coolwarm', ax=axes[1, 1], fmt='.2f')
+    axes[1, 1].set_title('Correlation Heatmap')
+
+plt.tight_layout()
+
+buf = io.BytesIO()
+plt.savefig(buf, format='png', dpi=100, bbox_inches='tight')
+buf.seek(0)
+print(base64.b64encode(buf.read()).decode('utf-8'))
+'''
+    
+    elif 'correlation' in message_lower or 'heatmap' in message_lower:
+        return f'''
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import io
+import base64
+
+df = pd.read_csv('{csv_filename}')
+
+numeric_cols = {numeric_cols}
+
+fig, ax = plt.subplots(figsize=(10, 8))
+
+# Correlation heatmap
+if len(numeric_cols) >= 2:
+    corr = df[numeric_cols].corr()
+    mask = np.triu(np.ones_like(corr, dtype=bool))
+    sns.heatmap(corr, mask=mask, annot=True, cmap='RdBu_r', center=0,
+                square=True, linewidths=0.5, fmt='.2f', ax=ax,
+                annot_kws={{'size': 10}})
+    ax.set_title('Correlation Matrix Heatmap', fontsize=14, fontweight='bold')
+
+plt.tight_layout()
+
+buf = io.BytesIO()
+plt.savefig(buf, format='png', dpi=100, bbox_inches='tight')
+buf.seek(0)
+print(base64.b64encode(buf.read()).decode('utf-8'))
+'''
+    
+    elif 'bar' in message_lower or 'category' in message_lower:
+        return f'''
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import io
+import base64
+
+df = pd.read_csv('{csv_filename}')
+
+categorical_cols = {categorical_cols}
+numeric_cols = {numeric_cols}
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+plt.suptitle('Category Analysis', fontsize=14, fontweight='bold')
+
+# 1. Bar chart of first categorical column
+if len(categorical_cols) > 0:
+    col = categorical_cols[0]
+    value_counts = df[col].value_counts()
+    colors = sns.color_palette('pastel', len(value_counts))
+    axes[0].bar(value_counts.index, value_counts.values, color=colors)
+    axes[0].set_title(f'{{col}} Distribution')
+    axes[0].tick_params(axis='x', rotation=45)
+    axes[0].set_xlabel(col)
+    axes[0].set_ylabel('Count')
+
+# 2. Grouped bar chart (categorical vs numeric)
+if len(categorical_cols) > 0 and len(numeric_cols) > 0:
+    col = categorical_cols[0]
+    num_col = numeric_cols[0]
+    df.groupby(col)[num_col].mean().plot(kind='bar', ax=axes[1], color='steelblue')
+    axes[1].set_title(f'Average {{num_col}} by {{col}}')
+    axes[1].tick_params(axis='x', rotation=45)
+
+plt.tight_layout()
+
+buf = io.BytesIO()
+plt.savefig(buf, format='png', dpi=100, bbox_inches='tight')
+buf.seek(0)
+print(base64.b64encode(buf.read()).decode('utf-8'))
+'''
+    
+    elif 'scatter' in message_lower or 'relationship' in message_lower:
+        return f'''
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import io
+import base64
+
+df = pd.read_csv('{csv_filename}')
+
+numeric_cols = {numeric_cols}
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+plt.suptitle('Relationship Analysis', fontsize=14, fontweight='bold')
+
+# 1. Scatter plot of first two numeric columns
+if len(numeric_cols) >= 2:
+    x_col = numeric_cols[0]
+    y_col = numeric_cols[1]
+    sns.scatterplot(data=df, x=x_col, y=y_col, ax=axes[0], alpha=0.6, color='steelblue')
+    axes[0].set_title(f'{{x_col}} vs {{y_col}}')
+    
+    # Add trend line
+    z = np.polyfit(df[x_col], df[y_col], 1)
+    p = np.poly1d(z)
+    axes[0].plot(df[x_col].sort_values(), p(df[x_col].sort_values()), 
+                 "r--", alpha=0.8, label='Trend line')
+    axes[0].legend()
+
+# 2. Pair plot for first 3 numeric columns
+if len(numeric_cols) >= 3:
+    sns.scatterplot(data=df, x=numeric_cols[0], y=numeric_cols[2], 
+                    size=numeric_cols[1] if len(numeric_cols) > 2 else None,
+                    ax=axes[1], alpha=0.6, color='coral')
+    axes[1].set_title(f'{{numeric_cols[0]}} vs {{numeric_cols[2]}}')
+
+plt.tight_layout()
+
+buf = io.BytesIO()
+plt.savefig(buf, format='png', dpi=100, bbox_inches='tight')
+buf.seek(0)
+print(base64.b64encode(buf.read()).decode('utf-8'))
+'''
+    
+    elif 'time' in message_lower or 'trend' in message_lower or 'line' in message_lower:
+        return f'''
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import io
+import base64
+
+df = pd.read_csv('{csv_filename}')
+
+numeric_cols = {numeric_cols}
+
+fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+plt.suptitle('Trend Analysis', fontsize=14, fontweight='bold')
+
+# 1. Line plot for numeric columns
+if len(numeric_cols) >= 2:
+    for col in numeric_cols[:3]:
+        axes[0, 0].plot(range(len(df)), df[col], label=col, alpha=0.7)
+    axes[0, 0].set_title('Line Plot (First 3 Numeric Columns)')
+    axes[0, 0].legend()
+    axes[0, 0].set_xlabel('Index')
+
+# 2. Area chart
+if len(numeric_cols) > 0:
+    axes[0, 1].stackplot(range(len(df)), [df[col] for col in numeric_cols[:3]],
+                         labels=numeric_cols[:3], alpha=0.8)
+    axes[0, 1].set_title('Area Chart')
+    axes[0, 1].legend(loc='upper left')
+
+# 3. Rolling average trend
+if len(numeric_cols) > 0:
+    col = numeric_cols[0]
+    rolling_mean = df[col].rolling(window=10).mean()
+    axes[1, 0].plot(df[col], alpha=0.5, label='Original')
+    axes[1, 0].plot(rolling_mean, color='red', linewidth=2, label='Rolling Mean (10)')
+    axes[1, 0].set_title(f'{{col}} Trend with Rolling Average')
+    axes[1, 0].legend()
+
+# 4. Ranked bar chart
+if len(numeric_cols) > 0:
+    col = numeric_cols[0]
+    top_values = df[col].nlargest(10)
+    axes[1, 1].barh(range(len(top_values)), top_values.values, color='teal')
+    axes[1, 1].set_yticks(range(len(top_values)))
+    axes[1, 1].set_yticklabels([f'Row {{i}}' for i in top_values.index])
+    axes[1, 1].set_title(f'Top 10 {{col}} Values')
+    axes[1, 1].set_xlabel(col)
+
+plt.tight_layout()
+
+buf = io.BytesIO()
+plt.savefig(buf, format='png', dpi=100, bbox_inches='tight')
+buf.seek(0)
+print(base64.b64encode(buf.read()).decode('utf-8'))
+'''
+    
+    else:
+        # Default comprehensive visualization
+        return f'''
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import io
+import base64
+
+df = pd.read_csv('{csv_filename}')
+
+numeric_cols = {numeric_cols}
+categorical_cols = {categorical_cols}
+
+fig, axes = plt.subplots(2, 3, figsize=(18, 12))
+plt.suptitle('Data Overview & Visualization', fontsize=16, fontweight='bold')
+
+# 1. Data shape info
+axes[0, 0].text(0.5, 0.5, f"Data Shape: {{df.shape[0]}} rows × {{df.shape[1]}} columns\\n\\nNumeric columns: {{len(numeric_cols)}}\\nCategorical columns: {{len(categorical_cols)}}", 
+                ha='center', va='center', fontsize=12, 
+                transform=axes[0, 0].transAxes,
+                bbox=dict(boxstyle='round', facecolor='lightblue', alpha=0.8))
+axes[0, 0].set_title('Data Overview', fontsize=12)
+axes[0, 0].axis('off')
+
+# 2. Histogram of first numeric
+if len(numeric_cols) > 0:
+    col = numeric_cols[0]
+    sns.histplot(df[col], kde=True, ax=axes[0, 1], color='steelblue')
+    axes[0, 1].set_title(f'Distribution of {{col}}')
+
+# 3. Correlation heatmap
+if len(numeric_cols) >= 2:
+    corr = df[numeric_cols].corr()
+    sns.heatmap(corr, annot=True, cmap='coolwarm', ax=axes[0, 2], fmt='.2f')
+    axes[0, 2].set_title('Correlation Matrix')
+
+# 4. Box plot
+if len(numeric_cols) > 0:
+    df[numeric_cols[:3]].boxplot(ax=axes[1, 0])
+    axes[1, 0].set_title('Box Plot (Numeric Columns)')
+
+# 5. Categorical distribution
+if len(categorical_cols) > 0:
+    col = categorical_cols[0]
+    value_counts = df[col].value_counts().head(8)
+    axes[1, 1].pie(value_counts.values, labels=value_counts.index, autopct='%1.1f%%',
+                   colors=sns.color_palette('pastel', len(value_counts)))
+    axes[1, 1].set_title(f'{{col}} Distribution')
+
+# 6. Missing values
+missing = df.isnull().sum()
+missing = missing[missing > 0]
+if len(missing) > 0:
+    axes[1, 2].bar(missing.index, missing.values, color='coral')
+    axes[1, 2].set_title('Missing Values')
+    axes[1, 2].tick_params(axis='x', rotation=45)
+else:
+    axes[1, 2].text(0.5, 0.5, 'No missing values!\\n\\nData Quality: Excellent', 
+                    ha='center', va='center', fontsize=12,
+                    transform=axes[1, 2].transAxes,
+                    bbox=dict(boxstyle='round', facecolor='lightgreen', alpha=0.8))
+    axes[1, 2].axis('off')
+
+plt.tight_layout()
+
+buf = io.BytesIO()
+plt.savefig(buf, format='png', dpi=100, bbox_inches='tight')
+buf.seek(0)
+print(base64.b64encode(buf.read()).decode('utf-8'))
+'''
+
+
+def _execute_viz_code(viz_code):
+    """Execute visualization code and return base64-encoded image."""
+    try:
+        # Create a temporary Python script
+        import tempfile
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
+            f.write(viz_code)
+            script_path = f.name
+        
+        try:
+            # Execute with timeout
+            result = subprocess.run(
+                ['python3', script_path],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                env={**os.environ, 'MPLBACKEND': 'Agg'}
+            )
+            
+            if result.returncode != 0:
+                return {
+                    'status': 'error',
+                    'message': f"Execution error: {result.stderr}"
+                }
+            
+            # The output should be the base64-encoded image
+            output = result.stdout.strip()
+            if output:
+                return {
+                    'status': 'success',
+                    'image_base64': output
+                }
+            else:
+                return {
+                    'status': 'error',
+                    'message': "No output generated from visualization code"
+                }
+                
+        finally:
+            # Clean up temporary file
+            os.unlink(script_path)
+            
+    except subprocess.TimeoutExpired:
+        return {
+            'status': 'error',
+            'message': "Visualization generation timed out (>30 seconds)"
+        }
+    except Exception as e:
+        return {
+            'status': 'error',
+            'message': str(e)
+        }
+
+
 @method_decorator(csrf_exempt, name='dispatch')
 class SessionView(JSONResponseMixin, View):
     """Handle session creation and management."""
@@ -303,6 +728,7 @@ class ChatView(JSONResponseMixin, View):
                 'status': 'success',
                 'response': response['content'],
                 'code_executed': response.get('code'),
+                'visualization': response.get('visualization'),
                 'token_usage': {
                     'total_tokens': len(message) // 4 + len(response['content']) // 4,
                     'input_tokens': len(message) // 4,
@@ -421,46 +847,83 @@ class ChatView(JSONResponseMixin, View):
                     'code': None
                 }
 
-        elif 'visual' in message_lower or 'plot' in message_lower or 'graph' in message_lower:
-            return {
-                'content': "I can create a visualization for you. Here's Python code that generates a comprehensive plot:",
-                'code': '''```python
+        elif 'visual' in message_lower or 'plot' in message_lower or 'graph' in message_lower or 'chart' in message_lower or 'visualization' in message_lower:
+            # Check if we have a CSV file loaded
+            csv_path = SessionManager.get_first_csv_document(session_id)
+            
+            if csv_path:
+                # Generate actual visualization
+                viz_result = generate_visualization(csv_path, message, session_id)
+                
+                if viz_result['status'] == 'success':
+                    return {
+                        'content': f"Here's a visualization of your data:\n\nI've created a comprehensive chart showing key patterns in your dataset. You can see distributions, correlations, and categorical breakdowns all in one view.",
+                        'code': None,
+                        'visualization': {
+                            'type': 'image',
+                            'data': viz_result['image_base64'],
+                            'description': viz_result.get('description', 'Data Visualization')
+                        }
+                    }
+                else:
+                    return {
+                        'content': f"I tried to create a visualization but encountered an issue: {viz_result['message']}. Let me provide code you can run manually instead:",
+                        'code': '''```python
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# Load the data
+# Load your data
 df = pd.read_csv('your_data.csv')
 
-# Create a figure with multiple subplots
+# Create visualizations
 fig, axes = plt.subplots(2, 2, figsize=(14, 10))
 
-# 1. Distribution plot
-sns.histplot(df.select_dtypes(include=['number']), ax=axes[0, 0], kde=True)
-axes[0, 0].set_title('Distribution Analysis')
-
-# 2. Correlation heatmap
+# Distribution plot
 numeric_df = df.select_dtypes(include=['number'])
+for i, col in enumerate(numeric_df.columns[:2]):
+    sns.histplot(df[col], kde=True, ax=axes[0, i])
+    axes[0, i].set_title(f'Distribution of {col}')
+
+# Correlation heatmap
 corr = numeric_df.corr()
-sns.heatmap(corr, annot=True, cmap='coolwarm', ax=axes[0, 1])
-axes[0, 1].set_title('Correlation Heatmap')
+sns.heatmap(corr, annot=True, cmap='coolwarm', ax=axes[1, 0])
+axes[1, 0].set_title('Correlation Heatmap')
 
-# 3. Time series (if date column exists)
-if 'date' in df.columns:
-    df.groupby('date').sum().plot(ax=axes[1, 0])
-    axes[1, 0].set_title('Time Series')
-
-# 4. Box plot for categorical analysis
-df.boxplot(by='category', ax=axes[1, 1])
-axes[1, 1].set_title('Category Analysis')
+# Box plot
+df.boxplot(ax=axes[1, 1])
+axes[1, 1].set_title('Box Plot')
 
 plt.tight_layout()
-plt.savefig('analysis_visualization.png', dpi=150)
+plt.savefig('visualization.png', dpi=150)
 plt.show()
 ```'''
-            }
+                    }
+            else:
+                return {
+                    'content': "Please upload a CSV file first, then I can create visualizations for you. Go to the 'Data' tab and upload your data file.",
+                    'code': None
+                }
 
         elif 'correlation' in message_lower or 'relationship' in message_lower:
+            # Check if we have a CSV file loaded
+            csv_path = SessionManager.get_first_csv_document(session_id)
+            
+            if csv_path:
+                # Generate correlation visualization
+                viz_result = generate_visualization(csv_path, "correlation heatmap", session_id)
+                
+                if viz_result['status'] == 'success':
+                    return {
+                        'content': "Here's a correlation heatmap showing relationships between all numeric variables in your data:\n\n**Key Findings:**\n• Red colors indicate positive correlations\n• Blue colors indicate negative correlations\n• Values close to 1 or -1 are strong correlations",
+                        'code': None,
+                        'visualization': {
+                            'type': 'image',
+                            'data': viz_result['image_base64'],
+                            'description': 'Correlation Heatmap'
+                        }
+                    }
+            
             return {
                 'content': "Let me analyze the relationships between variables in your dataset.",
                 'code': '''```python
