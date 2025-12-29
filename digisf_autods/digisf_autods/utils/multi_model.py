@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional
 from dataclasses import dataclass, field
 from enum import Enum
 
+import httpx
 import yaml
 
 # Add parent directories to path
@@ -129,19 +130,30 @@ class MultiModelManager:
                     logger.warning(f"No API key found for {model_id} (env: {config.api_key_env})")
                     continue
                 
-                # Import OpenAI client (compatible with most providers)
-                try:
-                    from openai import OpenAI
-                    
-                    self.clients[model_id] = OpenAI(
-                        api_key=api_key,
-                        base_url=config.base_url if config.base_url else None
-                    )
-                    
-                    logger.info(f"✓ Initialized client for {model_id} ({config.provider})")
-                    
-                except ImportError:
-                    logger.error("OpenAI client not available")
+                # Special handling for Baseten (requires Api-Key header, not Bearer)
+                if config.provider == "baseten":
+                    # Create httpx client with custom Baseten authentication
+                    self.clients[model_id] = {
+                        "type": "baseten",
+                        "api_key": api_key,
+                        "base_url": config.base_url,
+                        "model": config.name
+                    }
+                    logger.info(f"✓ Initialized Baseten client for {model_id}")
+                else:
+                    # Standard OpenAI-compatible API (Mistral, OpenAI, etc.)
+                    try:
+                        from openai import OpenAI
+                        
+                        self.clients[model_id] = OpenAI(
+                            api_key=api_key,
+                            base_url=config.base_url if config.base_url else None
+                        )
+                        
+                        logger.info(f"✓ Initialized client for {model_id} ({config.provider})")
+                        
+                    except ImportError as ie:
+                        logger.error(f"OpenAI client not available: {ie}")
                     
             except Exception as e:
                 logger.error(f"Failed to initialize {model_id}: {e}")
@@ -258,19 +270,43 @@ class MultiModelManager:
         try:
             # Call API
             client = self.clients[model_id]
-            response = client.chat.completions.create(
-                model=config.name,
-                messages=[{"role": "user", "content": prompt}],
-                temperature=temperature,
-                max_tokens=max_tokens,
-                **kwargs
-            )
+            
+            # Handle Baseten API (direct HTTP call with Api-Key auth)
+            if isinstance(client, dict) and client.get("type") == "baseten":
+                response = self._call_baseten_api(
+                    client, prompt, config, temperature, max_tokens, **kwargs
+                )
+            else:
+                # Standard OpenAI-compatible API
+                response = client.chat.completions.create(
+                    model=config.name,
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    **kwargs
+                )
             
             # Update usage stats
             self.usage_stats[model_id] = self.usage_stats.get(model_id, 0) + 1
             
-            # Extract response
-            content = response.choices[0].message.content
+            # Extract response (handle both OpenAI and Baseten formats)
+            if isinstance(response, dict):
+                # Baseten returns JSON dict
+                content = response["choices"][0]["message"]["content"]
+                usage = response.get("usage", {})
+                tokens = {
+                    "prompt": usage.get("prompt_tokens"),
+                    "completion": usage.get("completion_tokens"),
+                    "total": usage.get("total_tokens")
+                }
+            else:
+                # OpenAI returns response object
+                content = response.choices[0].message.content
+                tokens = {
+                    "prompt": response.usage.prompt_tokens if hasattr(response, 'usage') else None,
+                    "completion": response.usage.completion_tokens if hasattr(response, 'usage') else None,
+                    "total": response.usage.total_tokens if hasattr(response, 'usage') else None
+                }
             
             result = {
                 "status": "success",
@@ -279,16 +315,17 @@ class MultiModelManager:
                 "model_name": config.name,
                 "provider": config.provider,
                 "usage": self.usage_stats.copy(),
-                "tokens": {
-                    "prompt": response.usage.prompt_tokens if hasattr(response, 'usage') else None,
-                    "completion": response.usage.completion_tokens if hasattr(response, 'usage') else None,
-                    "total": response.usage.total_tokens if hasattr(response, 'usage') else None
-                }
+                "tokens": tokens
             }
             
             logger.info(f"Generated response using {model_id} ({config.name})")
             return result
             
+        except httpx.HTTPStatusError as e:
+            # Handle HTTP errors from Baseten
+            error_msg = f"HTTP {e.response.status_code}: {e.response.text}"
+            logger.error(f"Generation failed with {model_id}: {error_msg}")
+            raise Exception(error_msg)
         except Exception as e:
             logger.error(f"Generation failed with {model_id}: {e}")
             
@@ -314,6 +351,50 @@ class MultiModelManager:
                 "model": model_id,
                 "message": f"Generation failed after trying models: {', '.join(_tried_models)}"
             }
+    
+    def _call_baseten_api(self, client_config: Dict, prompt: str, config: ModelConfig,
+                          temperature: float, max_tokens: int, **kwargs) -> Any:
+        """
+        Make direct API call to Baseten using httpx with correct Api-Key authentication.
+        
+        Args:
+            client_config: Baseten client configuration
+            prompt: Input prompt
+            config: Model configuration
+            temperature: Generation temperature
+            max_tokens: Maximum tokens to generate
+            **kwargs: Additional parameters
+        
+        Returns:
+            API response object as dictionary
+        """
+        base_url = client_config["base_url"]
+        api_key = client_config["api_key"]
+        model = client_config["model"]
+        
+        url = f"{base_url}/chat/completions"
+        
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": temperature,
+            "max_tokens": max_tokens
+        }
+        
+        # Add any additional kwargs to payload
+        for key, value in kwargs.items():
+            if key not in ["model", "messages", "temperature", "max_tokens"]:
+                payload[key] = value
+        
+        headers = {
+            "Authorization": f"Api-Key {api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        with httpx.Client(timeout=60.0) as client:
+            response = client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+            return response.json()
     
     def generate_structured(
         self,

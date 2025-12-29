@@ -13,7 +13,7 @@ llm:
         name: "Qwen/Qwen3-Coder-480B-A35B-Instruct"
         provider: "baseten"
         base_url: "https://inference.baseten.co/v1"
-        api_key_env: "OPENAI_API_KEY"
+        api_key_env: "BASETEN_API_KEY"
         strengths: ["coding", "analysis", "reasoning"]
         context_length: 32000
         

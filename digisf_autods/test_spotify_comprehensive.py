@@ -15,8 +15,10 @@ import json
 from pathlib import Path
 
 # Set API keys before importing
-os.environ["OPENAI_API_KEY"] = "13iQp1a5.N8v363LoiiMCb62fmMto1B5PXpPAQy4O"
-os.environ["MISTRAL_API_KEY"] = "hqluxin5a7VGf8yZxwvWCx9In9nSC9zo"
+# Baseten uses BASETEN_API_KEY (OpenAI-compatible format)
+os.environ["BASETEN_API_KEY"] = "PrtO8W3K.3re3SAf4MZLejuX6H4BH3tCkJgcvWnpq"
+# Mistral uses MISTRAL_API_KEY
+os.environ["MISTRAL_API_KEY"] = "j9sylfp5XQVXBjzbnnmRXZKCCKZVsn2s"
 
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -79,7 +81,7 @@ def test_llm_with_spotify():
         
         if not status['enabled']:
             print(f"\n  ⚠️  Warning: No models connected")
-            return None, None
+            return {'error': 'No API clients available'}
         
         # Sample data for analysis
         data_insights = {
@@ -212,7 +214,7 @@ Keep it under 15 lines of code.
         print(f"  ✗ Error: {e}")
         import traceback
         traceback.print_exc()
-        return None, None
+        return {'error': str(e)}
 
 
 def test_ml_pipeline(df):
@@ -487,15 +489,20 @@ def generate_final_insights(llm_results, ml_result, dl_result):
         print(f"     - Accuracy: {dl_result['accuracy']:.1f}%")
         print(f"     - Training Time: {dl_result['training_time']:.2f}s")
     
-    if llm_results and llm_results.get('qwen', {}).get('status') == 'success':
-        print(f"\n  🤖 LLM Analysis (Qwen):")
-        content = llm_results['qwen']['content'][:200]
-        print(f"     {content}...")
-    
-    if llm_results and llm_results.get('mistral', {}).get('status') == 'success':
-        print(f"\n  🧠 LLM Reasoning (Mistral):")
-        content = llm_results['mistral']['content'][:200]
-        print(f"     {content}...")
+    # Handle LLM results (can be dict with results or dict with error)
+    if llm_results and isinstance(llm_results, dict):
+        if llm_results.get('error'):
+            print(f"\n  ⚠️  LLM Analysis: {llm_results['error']}")
+        else:
+            if llm_results.get('qwen', {}).get('status') == 'success':
+                print(f"\n  🤖 LLM Analysis (Qwen):")
+                content = llm_results['qwen']['content'][:200]
+                print(f"     {content}...")
+            
+            if llm_results.get('mistral', {}).get('status') == 'success':
+                print(f"\n  🧠 LLM Reasoning (Mistral):")
+                content = llm_results['mistral']['content'][:200]
+                print(f"     {content}...")
     
     print(f"\n  💡 Key Recommendations:")
     print(f"  {'─' * 60}")
